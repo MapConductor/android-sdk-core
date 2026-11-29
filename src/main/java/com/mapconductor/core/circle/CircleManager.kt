@@ -39,6 +39,7 @@ interface CircleManagerInterface<ActualCircle> {
 
 class CircleManager<ActualCircle> : CircleManagerInterface<ActualCircle> {
     private val entities: ConcurrentHashMap<String, CircleEntityInterface<ActualCircle>> = ConcurrentHashMap()
+
     @Volatile private var tiledSource: CircleTiler? = null
 
     override fun setTiledSource(source: CircleTiler?): Boolean {
@@ -47,9 +48,11 @@ class CircleManager<ActualCircle> : CircleManagerInterface<ActualCircle> {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun tiledEntity(state: CircleState): CircleEntityInterface<ActualCircle> = CircleEntity(null as ActualCircle, state)
+    private fun tiledEntity(state: CircleState): CircleEntityInterface<ActualCircle> =
+        CircleEntity(null as ActualCircle, state)
 
-    override fun getEntity(id: String): CircleEntityInterface<ActualCircle>? = entities[id] ?: tiledSource?.state(id)?.let(::tiledEntity)
+    override fun getEntity(id: String): CircleEntityInterface<ActualCircle>? =
+        entities[id] ?: tiledSource?.state(id)?.let(::tiledEntity)
 
     override fun hasEntity(id: String): Boolean = entities.containsKey(id) || tiledSource?.isTiled(id) == true
 
@@ -77,9 +80,10 @@ class CircleManager<ActualCircle> : CircleManagerInterface<ActualCircle> {
     // ArrayList(values) avoids the size==1 race in Kotlin's toList() on concurrent maps.
     override fun nativeEntities(): List<CircleEntityInterface<ActualCircle>> = ArrayList(entities.values)
 
-    override fun allEntities(): List<CircleEntityInterface<ActualCircle>> = nativeEntities().toMutableList().also { result ->
-        tiledSource?.visitStates { state -> if (!entities.containsKey(state.id)) result.add(tiledEntity(state)) }
-    }
+    override fun allEntities(): List<CircleEntityInterface<ActualCircle>> =
+        nativeEntities().toMutableList().also { result ->
+            tiledSource?.visitStates { state -> if (!entities.containsKey(state.id)) result.add(tiledEntity(state)) }
+        }
 
     override fun clear() {
         entities.clear()
@@ -112,7 +116,11 @@ class CircleManager<ActualCircle> : CircleManagerInterface<ActualCircle> {
         var bestState: CircleState? = null
         var bestZ = Int.MIN_VALUE
         var bestDistance = Double.POSITIVE_INFINITY
-        fun consider(state: CircleState, entity: CircleEntityInterface<ActualCircle>?) {
+
+        fun consider(
+            state: CircleState,
+            entity: CircleEntityInterface<ActualCircle>?,
+        ) {
             if (!state.clickable) return
             val reach = state.radiusMeters + metersPerPixel * state.strokeWidth.value / 2.0
             if (!(reach >= 0.0)) return

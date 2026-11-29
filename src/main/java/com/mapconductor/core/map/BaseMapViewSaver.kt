@@ -55,7 +55,11 @@ abstract class BaseMapViewSaver<T : MapViewStateInterface<*>> {
                     putString("stateId", getStateId(state))
                     putBundle("mapDesign", mapDesignBundle)
                     putBundle("camera", cameraStateBundle)
-                    putBundle(MapViewStateBundle.KEY_UI_SETTINGS, MapViewStateBundle.uiSettingsToBundle(state.uiSettings))
+                    putBundle(
+                        MapViewStateBundle.KEY_UI_SETTINGS,
+                        MapViewStateBundle
+                            .uiSettingsToBundle(state.uiSettings),
+                    )
                 }
             },
             restore = { storedData ->
@@ -69,9 +73,11 @@ abstract class BaseMapViewSaver<T : MapViewStateInterface<*>> {
                     // uiSettings はどのプロバイダでも MapViewStateInterface の var なので、
                     // createState に渡さずここで戻す（以前は保存しておらず、復元後は
                     // 全部 true の既定値に戻っていた）。
-                    MapViewStateBundle.uiSettingsFromBundle(storedData.getBundle(MapViewStateBundle.KEY_UI_SETTINGS))?.let {
-                        state.uiSettings = it
-                    }
+                    MapViewStateBundle
+                        .uiSettingsFromBundle(storedData.getBundle(MapViewStateBundle.KEY_UI_SETTINGS))
+                        ?.let {
+                            state.uiSettings = it
+                        }
                 }
             },
         )

@@ -148,8 +148,16 @@ internal class StorageOrder(
             val x = (longitude + 180.0) / 360.0
             val sin = kotlin.math.sin(latitude.coerceIn(-85.0, 85.0) * Math.PI / 180.0)
             val y = 0.5 - kotlin.math.ln((1 + sin) / (1 - sin)) / (4 * Math.PI)
-            val cx = kotlin.math.floor(x * 4096).toInt().coerceIn(0, 4095)
-            val cy = kotlin.math.floor(y * 4096).toInt().coerceIn(0, 4095)
+            val cx =
+                kotlin.math
+                    .floor(x * 4096)
+                    .toInt()
+                    .coerceIn(0, 4095)
+            val cy =
+                kotlin.math
+                    .floor(y * 4096)
+                    .toInt()
+                    .coerceIn(0, 4095)
             var key = 0
             for (bit in 0 until 12) {
                 key = key or (((cx ushr bit) and 1) shl (2 * bit)) or (((cy ushr bit) and 1) shl (2 * bit + 1))

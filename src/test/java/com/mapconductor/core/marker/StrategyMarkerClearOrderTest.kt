@@ -5,9 +5,9 @@ import com.mapconductor.core.features.GeoRectBounds
 import com.mapconductor.core.map.MapCameraPosition
 import com.mapconductor.core.map.MapViewHolderInterface
 import com.mapconductor.core.map.VisibleRegion
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import kotlinx.coroutines.test.runTest
 
 /**
  * [StrategyMarkerController.clear] は他のコントローラの clear() と同じく
@@ -37,7 +37,10 @@ class StrategyMarkerClearOrderTest {
         override val holder: MapViewHolderInterface<*, *>
             get() = throw UnsupportedOperationException("not used")
 
-        override suspend fun onAdd(data: List<MarkerOverlayRendererInterface.AddParamsInterface>) = data.map { it.state.id }
+        override suspend fun onAdd(data: List<MarkerOverlayRendererInterface.AddParamsInterface>) =
+            data.map {
+                it.state.id
+            }
 
         override suspend fun onChange(data: List<MarkerOverlayRendererInterface.ChangeParamsInterface<String>>) =
             data.map { it.current.state.id }

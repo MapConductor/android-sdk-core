@@ -17,9 +17,9 @@ import com.mapconductor.core.polyline.PolylineState
 import com.mapconductor.core.polyline.PolylineTilePainter
 import com.mapconductor.core.polyline.TilePolyline
 import org.junit.After
-import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -88,7 +88,10 @@ class ShapeTileGpuDeviceTest {
         var bad = 0
         for (i in pa.indices) {
             var d = 0
-            for (shift in intArrayOf(0, 8, 16, 24)) d = max(d, abs(((pa[i] ushr shift) and 0xFF) - ((pb[i] ushr shift) and 0xFF)))
+            for (shift in intArrayOf(0, 8, 16, 24)) {
+                d =
+                    max(d, abs(((pa[i] ushr shift) and 0xFF) - ((pb[i] ushr shift) and 0xFF)))
+            }
             if (d > tolerance) bad++
         }
         return bad.toDouble() / pa.size
@@ -225,8 +228,28 @@ class ShapeTileGpuDeviceTest {
     fun bentCirclesAreDrawnAsTheirPolygon() {
         val states =
             listOf(
-                CircleState(center = p(68.0, 20.0), radiusMeters = 900_000.0, fillColor = Color.Blue.copy(alpha = 0.5f), strokeColor = Color.Red, strokeWidth = 3.dp),
-                CircleState(center = p(10.0, -40.0), radiusMeters = 50_000.0, fillColor = Color.Green, strokeColor = Color.Black, strokeWidth = 1.dp),
+                CircleState(
+                    center =
+                        p(
+                            68.0,
+                            20.0,
+                        ),
+                    radiusMeters = 900_000.0, fillColor = Color.Blue.copy(alpha = 0.5f), strokeColor = Color.Red,
+                    strokeWidth =
+                        3
+                            .dp,
+                ),
+                CircleState(
+                    center =
+                        p(
+                            10.0,
+                            -40.0,
+                        ),
+                    radiusMeters = 50_000.0, fillColor = Color.Green, strokeColor = Color.Black,
+                    strokeWidth =
+                        1
+                            .dp,
+                ),
             )
         val (gpu, cpu) = both({ circles(states) }, 0, 0, 0)
         assertTrue(mismatch(gpu, cpu, 48) < 0.02)
@@ -239,15 +262,18 @@ class ShapeTileGpuDeviceTest {
     @Test
     fun fileBackedCirclesMatchTheCanvas() {
         val states =
-            (0 until 30_000).map { i ->
-                CircleState(
-                    center = p(30.0 + (i * 7919 % 2000) / 100.0, -120.0 + (i * 104729 % 5000) / 100.0),
-                    radiusMeters = 100.0 + i % 9000,
-                    fillColor = colors[i % 5].copy(alpha = 0.65f),
-                    strokeColor = colors[(i + 1) % 5].copy(alpha = 0.6f),
-                    strokeWidth = (i % 3).dp,
-                )
-            }.sortedBy(::effectiveZIndex).map(TileCircle::from)
+            (0 until 30_000)
+                .map { i ->
+                    CircleState(
+                        center = p(30.0 + (i * 7919 % 2000) / 100.0, -120.0 + (i * 104729 % 5000) / 100.0),
+                        radiusMeters = 100.0 + i % 9000,
+                        fillColor = colors[i % 5].copy(alpha = 0.65f),
+                        strokeColor = colors[(i + 1) % 5].copy(alpha = 0.6f),
+                        strokeWidth = (i % 3).dp,
+                    )
+                }.sortedBy(::effectiveZIndex)
+                .map(TileCircle::from)
+
         fun renderer() =
             ShapeTileRenderer(tileSize = 256, pixelScale = { 1f }, painter = CircleTilePainter).apply {
                 setStorage(CircleTileFileStorage.create(temporary.newFolder(), states.size, { states[it] }))
@@ -258,10 +284,18 @@ class ShapeTileGpuDeviceTest {
         }
         // Stored by place: the GPU reads them in storage order and must still draw
         // in list order, the same picture as the canvas and as index order.
-        val order = StorageOrder.sortedBy(states.size) { StorageOrder.mortonCellKey(states[it]!!.latitude, states[it]!!.longitude) }
+        val order =
+            StorageOrder.sortedBy(states.size) {
+                StorageOrder
+                    .mortonCellKey(states[it]!!.latitude, states[it]!!.longitude)
+            }
+
         fun byPlace() =
             ShapeTileRenderer(tileSize = 256, pixelScale = { 1f }, painter = CircleTilePainter).apply {
-                setStorage(CircleTileFileStorage.create(temporary.newFolder(), states.size, { states[it] }, order = order))
+                setStorage(
+                    CircleTileFileStorage
+                        .create(temporary.newFolder(), states.size, { states[it] }, order = order),
+                )
             }
         for ((z, x, y) in listOf(Triple(1, 0, 0), Triple(4, 3, 6), Triple(6, 12, 25))) {
             val (gpu, cpu) = both(::byPlace, x, y, z)

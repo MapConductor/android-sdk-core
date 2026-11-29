@@ -167,7 +167,10 @@ abstract class CircleController<ActualCircle>(
     }
 
     /** What a tiled circle's entity holds instead of a native circle. */
-    private fun unchanged(state: CircleState, previous: CircleEntityInterface<ActualCircle>): Boolean =
+    private fun unchanged(
+        state: CircleState,
+        previous: CircleEntityInterface<ActualCircle>,
+    ): Boolean =
         (previous as? CircleEntity<ActualCircle>)?.let { it.changeMask(state) == 0 }
             ?: (state.fingerPrint() == previous.fingerPrint)
 

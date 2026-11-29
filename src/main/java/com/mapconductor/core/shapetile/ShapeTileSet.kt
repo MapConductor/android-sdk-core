@@ -60,6 +60,7 @@ internal class ShapeTileSet<S, T : Any>(
     val activity: TileActivity get() = renderer.activity
 
     private val lock = Any()
+
     // Never changed once assigned, so the sets [ids] hands out stay as they were.
     // An ObjectIntMap rather than a HashMap<String, Int>: no node or boxed Int
     // per shape, which was 50 MB with 720k circles.
@@ -195,7 +196,9 @@ internal class ShapeTileSet<S, T : Any>(
         // Taken before any geometry is made from the states: a write in between
         // then shows as a different snapshot, never as a stale match.
         val snapshots: Array<Any?>? =
-            snapshotOf?.let { snapshot -> withContext(Dispatchers.Default) { Array(ordered.size) { snapshot(ordered[it]) } } }
+            snapshotOf?.let { snapshot ->
+                withContext(Dispatchers.Default) { Array(ordered.size) { snapshot(ordered[it]) } }
+            }
         // A filtered collection often refers to the same geometry. Keep the
         // original slots, including temporarily hidden shapes, for re-enabling.
         val reused =

@@ -53,7 +53,9 @@ class PolygonTileGeometryTest {
     @Test
     fun `外周が 3 点未満なら描かない、穴が 3 点未満なら穴だけ捨てる`() {
         assertNull(TilePolygon.from(PolygonState(points = listOf(p(0.0, 0.0), p(1.0, 1.0)))))
-        val polygon = TilePolygon.from(PolygonState(points = square(0.0, 0.0, 4.0), holes = listOf(listOf(p(1.0, 1.0)))))!!
+        val polygon =
+            TilePolygon
+                .from(PolygonState(points = square(0.0, 0.0, 4.0), holes = listOf(listOf(p(1.0, 1.0)))))!!
         assertEquals(1, polygon.rings.size)
     }
 

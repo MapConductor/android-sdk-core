@@ -2,12 +2,12 @@ package com.mapconductor.core.map
 
 import com.mapconductor.core.controller.BaseMapViewController
 import com.mapconductor.core.features.GeoRectBounds
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 /**
  * [MapViewStyleHost.apply] の決定表。
@@ -67,8 +67,7 @@ class MapViewStyleHostTest {
 
     private val calls = mutableListOf<String>()
 
-    private fun host(): MapViewStyleHost =
-        MapViewStyleHost(MutableMapServiceRegistry(), NoController())
+    private fun host(): MapViewStyleHost = MapViewStyleHost(MutableMapServiceRegistry(), NoController())
 
     private fun style(
         key: String,

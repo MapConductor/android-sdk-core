@@ -1,6 +1,5 @@
 package com.mapconductor.core.tileserver
 
-import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -12,6 +11,7 @@ import java.net.URI
 import java.util.Collections
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import android.util.Log
 
 /**
  * Tiles waiting on the network must not hold back tiles that are on the device.

@@ -77,8 +77,9 @@ class CircleTilerDeviceTest {
                 }
             }
 
-        override suspend fun onChange(data: List<CircleOverlayRendererInterface.ChangeParamsInterface<String>>): List<String?> =
-            data.map { it.current.state.id }
+        override suspend fun onChange(
+            data: List<CircleOverlayRendererInterface.ChangeParamsInterface<String>>,
+        ): List<String?> = data.map { it.current.state.id }
 
         override suspend fun onRemove(data: List<CircleEntityInterface<String>>) {
             data.forEach {
@@ -100,7 +101,9 @@ class CircleTilerDeviceTest {
         fun last() = synchronized(this) { seen.lastOrNull() }
     }
 
-    private fun controller(options: CircleTilingOptions = CircleTilingOptions.Default): Triple<Controller, Renderer, Templates> {
+    private fun controller(
+        options: CircleTilingOptions = CircleTilingOptions.Default,
+    ): Triple<Controller, Renderer, Templates> {
         val renderer = Renderer()
         val controller = Controller(renderer)
         val templates = Templates()
@@ -162,7 +165,13 @@ class CircleTilerDeviceTest {
                 while (templates.last() == before) delay(5)
             }
             assertTrue(templates.last()!! != before)
-            assertEquals(Color(0xFFE64980), controller.circleManager.getEntity("tree-5")?.state?.fillColor)
+            assertEquals(
+                Color(0xFFE64980),
+                controller.circleManager
+                    .getEntity("tree-5")
+                    ?.state
+                    ?.fillColor,
+            )
         }
 
     /** タイルはタイルサーバーから PNG で届き、何も無い場所は透明の 200。URL に版が入る */
@@ -359,10 +368,16 @@ class CircleTilerDeviceTest {
             list[101].strokeColor = Color.Transparent
             controller.add(list)
             controller.onCameraChanged(MapCameraPosition(position = p(42.3012, -71.0988), zoom = 18.0))
-            val half = com.mapconductor.core.spherical.calculateMetersPerPixel(42.3012, 18.0) * 40.0 / 2.0
+            val half =
+                com.mapconductor.core.spherical
+                    .calculateMetersPerPixel(42.3012, 18.0) * 40.0 / 2.0
             val center = p(42.3012, -71.0988)
-            val onStroke = com.mapconductor.core.spherical.Spherical.computeOffset(center, 5.0 + half - 0.5, 270.0)
-            val beyond = com.mapconductor.core.spherical.Spherical.computeOffset(center, 5.0 + half + 0.5, 270.0)
+            val onStroke =
+                com.mapconductor.core.spherical.Spherical
+                    .computeOffset(center, 5.0 + half - 0.5, 270.0)
+            val beyond =
+                com.mapconductor.core.spherical.Spherical
+                    .computeOffset(center, 5.0 + half + 0.5, 270.0)
             assertEquals("tree-101", controller.find(onStroke)?.state?.id)
             assertNull(controller.find(beyond))
         }

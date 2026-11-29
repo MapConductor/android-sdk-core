@@ -366,11 +366,16 @@ class LocalTileServer private constructor(
                     // of timeout waits. Poll the connection by elapsed time.
                     var lastProbeNs = System.nanoTime()
                     val cancelled = {
-                        if (Thread.currentThread().isInterrupted || client.isClosed) true
-                        else {
+                        if (Thread.currentThread().isInterrupted || client.isClosed) {
+                            true
+                        } else {
                             val now = System.nanoTime()
-                            if (now - lastProbeNs < CANCELLATION_POLL_NS) false
-                            else { lastProbeNs = now; clientGone(client, peek) }
+                            if (now - lastProbeNs < CANCELLATION_POLL_NS) {
+                                false
+                            } else {
+                                lastProbeNs = now
+                                clientGone(client, peek)
+                            }
                         }
                     }
                     val outcome = resolveTile(path, cancelled)

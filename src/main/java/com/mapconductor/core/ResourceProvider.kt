@@ -46,7 +46,7 @@ object ResourceProvider {
         DisplayMetrics().apply {
             density = 1f
             scaledDensity = 1f
-            densityDpi = DisplayMetrics.DENSITY_DEFAULT
+            densityDpi = DisplayMetrics.DENSITY_MEDIUM
             widthPixels = 1080
             heightPixels = 1920
         }

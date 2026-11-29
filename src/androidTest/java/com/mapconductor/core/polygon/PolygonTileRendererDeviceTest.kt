@@ -1,7 +1,5 @@
 package com.mapconductor.core.polygon
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -16,6 +14,8 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 
 /**
  * ポリゴンタイルの画素。tile-sw.js の「Polygon tiles」節と同じ描き方であることを固定する。
@@ -60,7 +60,12 @@ class PolygonTileRendererDeviceTest {
         // 穴を外周と同じ向きで渡す。nonzero で抜けるのは、描く前に巻きを逆にそろえるから
         val bitmap =
             renderer(
-                PolygonState(points = outer, holes = listOf(hole), fillColor = blue, strokeColor = red, strokeWidth = 2.dp),
+                PolygonState(
+                    points = outer, holes = listOf(hole), fillColor = blue, strokeColor = red,
+                    strokeWidth =
+                        2
+                            .dp,
+                ),
             ).renderBitmap(0, 0, 0)!!
         assertEquals("穴の中は透明", 0, alpha(bitmap.getPixel(128, 128)))
         assertEquals("塗り", 0x0000FF, rgb(bitmap.getPixel(x(-60.0), 128)))
@@ -110,7 +115,11 @@ class PolygonTileRendererDeviceTest {
     fun tileWithNothingVisibleIsEmpty() {
         val r =
             renderer(
-                PolygonState(points = box(0.0, 10.0, 10.0, 20.0), fillColor = Color.Transparent, strokeColor = Color.Transparent),
+                PolygonState(
+                    points = box(0.0, 10.0, 10.0, 20.0),
+                    fillColor = Color.Transparent,
+                    strokeColor = Color.Transparent,
+                ),
             )
         // z1 の北西のタイル（経度 -180..0、北半球）には何も無い
         assertNull(r.renderTile(TileRequest(x = 0, y = 0, z = 1)))

@@ -1,7 +1,7 @@
 package com.mapconductor.core
 
-import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.collections.immutable.persistentHashSetOf
+import kotlinx.collections.immutable.toPersistentMap
 
 /**
  * A new writable generation, sharing unchanged entries with the published map.
@@ -15,9 +15,11 @@ fun <T> copyOverlayStates(current: Map<String, T>): MutableMap<String, T> =
 /** Compact membership snapshot without a linked hash entry for every state. */
 @InternalMapConductorApi
 fun overlayStateIds(states: Iterable<ComponentState>): Set<String> =
-    persistentHashSetOf<String>().builder().apply {
-        for (state in states) add(state.id)
-    }.build()
+    persistentHashSetOf<String>()
+        .builder()
+        .apply {
+            for (state in states) add(state.id)
+        }.build()
 
 /**
  * A collector's membership handed over as the list a collection was given,

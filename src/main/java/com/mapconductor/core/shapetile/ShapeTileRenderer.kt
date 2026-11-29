@@ -320,7 +320,16 @@ internal class ShapeTileRenderer<T : Any>(
             }
             val replacement = current.storage.updated(updates)
             next = replacement
-            val index = if (reindex) ShapeGridIndex.build(replacement.size, replacement.storageOrder, replacement::bbox) else current.index
+            val index =
+                if (reindex) {
+                    ShapeGridIndex.build(
+                        replacement.size,
+                        replacement.storageOrder,
+                        replacement::bbox,
+                    )
+                } else {
+                    current.index
+                }
             replaceModel(Model(replacement, index, maxStroke, current.perZoom, current.active))
             next = null
             synchronized(cacheLock) {
@@ -459,7 +468,20 @@ internal class ShapeTileRenderer<T : Any>(
             try {
                 val ordered = GlShapeScene(px, orderedCircles = painter.thinSubpixelOverlaps)
                 val checkCancelled = { if (isCancelled()) throw cancelled() }
-                if (painter.recordAll(ordered, m.storage, candidates, m.active, scale, originX, originY, tileSize, r, checkCancelled)) {
+                if (painter
+                        .recordAll(
+                            ordered,
+                            m.storage,
+                            candidates,
+                            m.active,
+                            scale,
+                            originX,
+                            originY,
+                            tileSize,
+                            r,
+                            checkCancelled,
+                        )
+                ) {
                     ordered.finish()
                 } else {
                     record(ordered, m, candidates, originX, originY, r, z, scale, isCancelled)

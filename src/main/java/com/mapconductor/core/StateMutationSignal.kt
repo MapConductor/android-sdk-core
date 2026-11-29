@@ -70,7 +70,9 @@ class StateMutationSignal {
         when (val current = listener) {
             null -> Unit
             is StateMutationListener -> source?.let(current::onMutated)
-            else -> @Suppress("UNCHECKED_CAST") (current as () -> Unit)()
+            else ->
+                @Suppress("UNCHECKED_CAST")
+                (current as () -> Unit)()
         }
     }
 
