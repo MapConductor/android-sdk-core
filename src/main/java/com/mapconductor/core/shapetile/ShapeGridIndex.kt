@@ -81,6 +81,7 @@ internal class ShapeGridIndex private constructor(
                 }
             }
         }
+
         // Read boxes in storage order. File-backed geometry can then stream
         // through its block cache instead of seeking in spatial bucket order.
         fun check(candidate: Int) {

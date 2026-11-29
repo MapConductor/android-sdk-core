@@ -1,7 +1,7 @@
 package com.mapconductor.core
 
-import android.util.Log
 import java.util.concurrent.CopyOnWriteArrayList
+import android.util.Log
 import kotlinx.coroutines.yield
 
 /**

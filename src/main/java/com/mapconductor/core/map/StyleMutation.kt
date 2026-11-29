@@ -168,11 +168,21 @@ sealed class StyleMutation {
             return when (obj.optString("op")) {
                 "setPaint" ->
                     layerId?.let {
-                        SetPaint(it, obj.optString("key"), jsonTextOf(obj.opt("value")), jsonTextOf(obj.opt("previous")))
+                        SetPaint(
+                            it,
+                            obj.optString("key"),
+                            jsonTextOf(obj.opt("value")),
+                            jsonTextOf(obj.opt("previous")),
+                        )
                     }
                 "setLayout" ->
                     layerId?.let {
-                        SetLayout(it, obj.optString("key"), jsonTextOf(obj.opt("value")), jsonTextOf(obj.opt("previous")))
+                        SetLayout(
+                            it,
+                            obj.optString("key"),
+                            jsonTextOf(obj.opt("value")),
+                            jsonTextOf(obj.opt("previous")),
+                        )
                     }
                 "setFilter" ->
                     layerId?.let {

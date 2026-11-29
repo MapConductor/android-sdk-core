@@ -167,9 +167,19 @@ class PolylineTileRendererDeviceTest {
             val set = PolylineTileSet()
             try {
                 val over =
-                    PolylineState(points = listOf(p(-10.0, 0.0), p(10.0, 0.0)), strokeColor = red, strokeWidth = 6.dp, zIndex = 1)
+                    PolylineState(
+                        points = listOf(p(-10.0, 0.0), p(10.0, 0.0)),
+                        strokeColor = red,
+                        strokeWidth = 6.dp,
+                        zIndex = 1,
+                    )
                 val under =
-                    PolylineState(points = listOf(p(0.0, -10.0), p(0.0, 10.0)), strokeColor = blue, strokeWidth = 6.dp, zIndex = 0)
+                    PolylineState(
+                        points = listOf(p(0.0, -10.0), p(0.0, 10.0)),
+                        strokeColor = blue,
+                        strokeWidth = 6.dp,
+                        zIndex = 0,
+                    )
                 set.setPolylines(listOf(over, under))
                 // The set draws at the device's density: the crossing is the bitmap's centre.
                 assertEquals("zIndex 1 が上", 0xFF0000, rgb(centre(set.renderer.renderBitmap(0, 0, 0)!!)))
@@ -259,7 +269,12 @@ class PolylineTileRendererDeviceTest {
     fun aChangeRedrawsTheNeighbourTheStrokeReachesInto() {
         // z1 の北のタイルの下端に沿う太い線: 南のタイルの上端にもはみ出す
         val line =
-            PolylineState(points = listOf(p(0.5, -90.0), p(0.5, -10.0)), strokeColor = blue, strokeWidth = 10.dp, id = "l")
+            PolylineState(
+                points = listOf(p(0.5, -90.0), p(0.5, -10.0)),
+                strokeColor = blue,
+                strokeWidth = 10.dp,
+                id = "l",
+            )
         val r = renderer(line)
         val south = TileRequest(x = 0, y = 1, z = 1)
         val before = r.renderTile(south)!!

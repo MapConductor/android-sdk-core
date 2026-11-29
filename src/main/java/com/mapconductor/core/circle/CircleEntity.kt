@@ -16,7 +16,5 @@ class CircleEntity<ActualCircle>(
     // requests it. No fingerprint object is retained per circle.
     override val fingerPrint: CircleFingerPrint get() = state.snapshotFingerPrint(applied)
 
-    internal fun changeMask(next: CircleState): Int {
-        return next.changeMaskSince(applied, next === state)
-    }
+    internal fun changeMask(next: CircleState): Int = next.changeMaskSince(applied, next === state)
 }

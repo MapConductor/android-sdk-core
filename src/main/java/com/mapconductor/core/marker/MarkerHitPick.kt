@@ -146,7 +146,9 @@ object MarkerHitPick {
                     anchorY = icon.anchor.y.toDouble(),
                 )
         }
-        val tolerancePx = Settings.Default.tapTolerance.value.toDouble() * density
+        val tolerancePx =
+            Settings.Default.tapTolerance.value
+                .toDouble() * density
         return pickIndex(touchScreen, rects, tolerancePx)?.let { projected[it] }
     }
 

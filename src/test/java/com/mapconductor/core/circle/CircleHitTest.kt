@@ -111,20 +111,31 @@ class CircleHitTest {
                 circle(
                     "c$i",
                     radius = 1.0 + random.nextDouble() * 14.0,
-                    center = GeoPoint.fromLatLong(lat + (random.nextDouble() - 0.5) * 0.01, lng + (random.nextDouble() - 0.5) * 0.01),
+                    center =
+                        GeoPoint.fromLatLong(
+                            lat + (random.nextDouble() - 0.5) * 0.01,
+                            lng + (random.nextDouble() - 0.5) * 0.01,
+                        ),
                     strokeWidth = random.nextInt(0, 6).toFloat(),
                     zIndex = random.nextInt(0, 3),
                 )
             }
         val m = managerWith(*states.toTypedArray())
         repeat(500) {
-            val tap = GeoPoint.fromLatLong(lat + (random.nextDouble() - 0.5) * 0.01, lng + (random.nextDouble() - 0.5) * 0.01)
+            val tap =
+                GeoPoint.fromLatLong(
+                    lat + (random.nextDouble() - 0.5) * 0.01,
+                    lng + (random.nextDouble() - 0.5) * 0.01,
+                )
             val expected =
                 states
                     .map { it to Spherical.computeDistanceBetween(it.center, tap) }
                     .filter { (s, d) -> d <= s.radiusMeters + metersPerPixel * s.strokeWidth.value / 2.0 }
-                    .sortedWith(compareByDescending<Pair<CircleState, Double>> { it.first.zIndex!! }.thenBy { it.second })
-                    .firstOrNull()
+                    .sortedWith(
+                        compareByDescending<Pair<CircleState, Double>> {
+                            it.first.zIndex!!
+                        }.thenBy { it.second },
+                    ).firstOrNull()
                     ?.first
                     ?.id
             assertEquals(expected, m.find(tap, camera)?.state?.id)

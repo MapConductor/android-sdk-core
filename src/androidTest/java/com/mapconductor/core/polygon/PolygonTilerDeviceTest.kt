@@ -1,14 +1,10 @@
 package com.mapconductor.core.polygon
 
-import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.Color
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.mapconductor.core.features.GeoPoint
 import com.mapconductor.core.features.GeoPointInterface
 import com.mapconductor.core.tileserver.TileServerRegistry
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -17,6 +13,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.net.HttpURLConnection
 import java.net.URL
+import android.graphics.BitmapFactory
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 
 /**
  * PolygonController と PolygonTiler の振り分け。js-sdk-core の PolygonController（tiler プロパティ）と同じ規則:
@@ -60,8 +60,13 @@ class PolygonTilerDeviceTest {
                 }
             }
 
-        override suspend fun onChange(data: List<PolygonOverlayRendererInterface.ChangeParamsInterface<String>>): List<String?> =
-            data.map { params -> params.current.state.id.also { changed.add(it) } }
+        override suspend fun onChange(
+            data: List<PolygonOverlayRendererInterface.ChangeParamsInterface<String>>,
+        ): List<String?> =
+            data.map { params ->
+                params.current.state.id
+                    .also { changed.add(it) }
+            }
 
         override suspend fun onRemove(data: List<PolygonEntityInterface<String>>) {
             data.forEach {
@@ -223,7 +228,9 @@ class PolygonTilerDeviceTest {
             assertTrue("区画はタイルに描く", alphaAt(template, inside101.first, inside101.second, 17) > 0)
         }
 
-    private suspend fun movesToNative(change: (PolygonState) -> Unit): Triple<Controller, Renderer, List<PolygonState>> {
+    private suspend fun movesToNative(
+        change: (PolygonState) -> Unit,
+    ): Triple<Controller, Renderer, List<PolygonState>> {
         val (controller, renderer, templates) = controller()
         // しきい値（2,000）より 1 つ多い。移った 1 つを除いても、渡し直したときに残りはタイルのまま。
         val states = parcels(2001)

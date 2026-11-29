@@ -35,60 +35,62 @@ import kotlinx.coroutines.runBlocking
 @RunWith(AndroidJUnit4::class)
 class CircleTileRendererDeviceTest {
     @Test
-    fun filteringSharesGeometryButHidesSourcesAndPixels() = runBlocking {
-        val left = CircleState(id = "left", center = p(0.0, -60.0), radiusMeters = 500000.0, zIndex = 0)
-        val right = CircleState(id = "right", center = p(0.0, 60.0), radiusMeters = 500000.0, zIndex = 1)
-        val set = CircleTileSet()
-        try {
-            set.setCircles(listOf(left, right))
-            val leftGeometry = set.renderer.itemAt(0)
-            val rightGeometry = set.renderer.itemAt(1)
-            val initialIds = set.shapes.ids()
-            repeat(3) {
-                set.setCircles(listOf(left))
-                assertSame(leftGeometry, set.renderer.itemAt(0))
-                assertSame(rightGeometry, set.renderer.itemAt(1))
-                assertEquals(setOf("left"), set.shapes.ids())
-                assertNull(set.shapes.source("right"))
-                val sources = mutableListOf<CircleState>()
-                set.shapes.visitSources { sources.add(it) }
-                assertEquals(listOf(left), sources)
-                val bitmap = set.renderer.renderBitmap(0, 0, 0)!!
-                assertTrue(alpha(bitmap.getPixel(bitmap.width / 3, bitmap.height / 2)) > 0)
-                assertEquals(0, alpha(bitmap.getPixel(bitmap.width * 2 / 3, bitmap.height / 2)))
-                bitmap.recycle()
+    fun filteringSharesGeometryButHidesSourcesAndPixels() =
+        runBlocking {
+            val left = CircleState(id = "left", center = p(0.0, -60.0), radiusMeters = 500000.0, zIndex = 0)
+            val right = CircleState(id = "right", center = p(0.0, 60.0), radiusMeters = 500000.0, zIndex = 1)
+            val set = CircleTileSet()
+            try {
                 set.setCircles(listOf(left, right))
-                assertSame(rightGeometry, set.renderer.itemAt(1))
-                assertSame(right, set.shapes.source("right"))
-                assertEquals(setOf("left", "right"), initialIds)
+                val leftGeometry = set.renderer.itemAt(0)
+                val rightGeometry = set.renderer.itemAt(1)
+                val initialIds = set.shapes.ids()
+                repeat(3) {
+                    set.setCircles(listOf(left))
+                    assertSame(leftGeometry, set.renderer.itemAt(0))
+                    assertSame(rightGeometry, set.renderer.itemAt(1))
+                    assertEquals(setOf("left"), set.shapes.ids())
+                    assertNull(set.shapes.source("right"))
+                    val sources = mutableListOf<CircleState>()
+                    set.shapes.visitSources { sources.add(it) }
+                    assertEquals(listOf(left), sources)
+                    val bitmap = set.renderer.renderBitmap(0, 0, 0)!!
+                    assertTrue(alpha(bitmap.getPixel(bitmap.width / 3, bitmap.height / 2)) > 0)
+                    assertEquals(0, alpha(bitmap.getPixel(bitmap.width * 2 / 3, bitmap.height / 2)))
+                    bitmap.recycle()
+                    set.setCircles(listOf(left, right))
+                    assertSame(rightGeometry, set.renderer.itemAt(1))
+                    assertSame(right, set.shapes.source("right"))
+                    assertEquals(setOf("left", "right"), initialIds)
+                }
+                // Same state identity with a changed value must rebuild geometry.
+                left.radiusMeters = 700000.0
+                set.setCircles(listOf(left, right))
+                assertNotSame(leftGeometry, set.renderer.itemAt(0))
+            } finally {
+                set.dispose()
             }
-            // Same state identity with a changed value must rebuild geometry.
-            left.radiusMeters = 700000.0
-            set.setCircles(listOf(left, right))
-            assertNotSame(leftGeometry, set.renderer.itemAt(0))
-        } finally {
-            set.dispose()
         }
-    }
 
     @Test
-    fun filteringDoesNotReuseChangedStackingOrder() = runBlocking {
-        val a = CircleState(id = "a", center = p(0.0, 0.0), radiusMeters = 1000.0, zIndex = 0)
-        val b = CircleState(id = "b", center = p(0.0, 0.0), radiusMeters = 1000.0, zIndex = 0)
-        val set = CircleTileSet()
-        try {
-            set.setCircles(listOf(a, b))
-            val first = set.renderer.itemAt(0)
-            set.setCircles(listOf(b, a))
-            assertNotSame(first, set.renderer.itemAt(0))
-            b.zIndex = 2
-            set.setCircles(listOf(b, a))
-            assertEquals(1000.0, set.renderer.itemAt(0)!!.radiusMeters, 0.0)
-            assertEquals(listOf("a", "b"), set.shapes.ids().sorted())
-        } finally {
-            set.dispose()
+    fun filteringDoesNotReuseChangedStackingOrder() =
+        runBlocking {
+            val a = CircleState(id = "a", center = p(0.0, 0.0), radiusMeters = 1000.0, zIndex = 0)
+            val b = CircleState(id = "b", center = p(0.0, 0.0), radiusMeters = 1000.0, zIndex = 0)
+            val set = CircleTileSet()
+            try {
+                set.setCircles(listOf(a, b))
+                val first = set.renderer.itemAt(0)
+                set.setCircles(listOf(b, a))
+                assertNotSame(first, set.renderer.itemAt(0))
+                b.zIndex = 2
+                set.setCircles(listOf(b, a))
+                assertEquals(1000.0, set.renderer.itemAt(0)!!.radiusMeters, 0.0)
+                assertEquals(listOf("a", "b"), set.shapes.ids().sorted())
+            } finally {
+                set.dispose()
+            }
         }
-    }
 
     private val red = Color(0xFFFF0000)
     private val blue = Color(0xFF0000FF)
@@ -153,28 +155,32 @@ class CircleTileRendererDeviceTest {
 
     /** 中心は塗りの色、半径の所に縁の色 */
     @Test
-    fun tiledManagerSharesSourceStatesWithoutPersistentEntities() = kotlinx.coroutines.runBlocking {
-        val states = List(2001) { i -> CircleState(center = GeoPoint(0.001 * i, 0.0), radiusMeters = 5.0, id = "shared-$i") }
-        val tiler = CircleTiler()
-        val manager = CircleManager<Unit>()
-        try {
-            tiler.route(states)
-            assertTrue(manager.setTiledSource(tiler))
-            assertTrue(manager.nativeEntities().isEmpty())
-            assertTrue(manager.hasEntity("shared-123"))
-            org.junit.Assert.assertSame(states[123], manager.getEntity("shared-123")!!.state)
-            org.junit.Assert.assertSame(states[123], manager.find(states[123].center)!!.state)
-            assertTrue(manager.nativeEntities().isEmpty())
-            val replacement = states[25].copy(radiusMeters = 8.0)
-            tiler.update(replacement)
-            org.junit.Assert.assertSame(replacement, manager.getEntity(replacement.id)!!.state)
-            tiler.remove("shared-123")
-            org.junit.Assert.assertFalse(manager.hasEntity("shared-123"))
-            assertNull(manager.getEntity("shared-123"))
-            manager.clear()
-            org.junit.Assert.assertFalse(manager.hasEntity("shared-25"))
-        } finally { tiler.dispose() }
-    }
+    fun tiledManagerSharesSourceStatesWithoutPersistentEntities() =
+        kotlinx.coroutines.runBlocking {
+            val states =
+                List(2001) { i -> CircleState(center = GeoPoint(0.001 * i, 0.0), radiusMeters = 5.0, id = "shared-$i") }
+            val tiler = CircleTiler()
+            val manager = CircleManager<Unit>()
+            try {
+                tiler.route(states)
+                assertTrue(manager.setTiledSource(tiler))
+                assertTrue(manager.nativeEntities().isEmpty())
+                assertTrue(manager.hasEntity("shared-123"))
+                org.junit.Assert.assertSame(states[123], manager.getEntity("shared-123")!!.state)
+                org.junit.Assert.assertSame(states[123], manager.find(states[123].center)!!.state)
+                assertTrue(manager.nativeEntities().isEmpty())
+                val replacement = states[25].copy(radiusMeters = 8.0)
+                tiler.update(replacement)
+                org.junit.Assert.assertSame(replacement, manager.getEntity(replacement.id)!!.state)
+                tiler.remove("shared-123")
+                org.junit.Assert.assertFalse(manager.hasEntity("shared-123"))
+                assertNull(manager.getEntity("shared-123"))
+                manager.clear()
+                org.junit.Assert.assertFalse(manager.hasEntity("shared-25"))
+            } finally {
+                tiler.dispose()
+            }
+        }
 
     @Test
     fun subpixelOverlapKeepsOnlyTopCircle_andZoomRestoresBoth() {
@@ -214,7 +220,8 @@ class CircleTileRendererDeviceTest {
     fun circleOnATileEdgeIsDrawnOnBothSides() {
         // z1: 経度 0 度は x 方向のタイルの境目。中心をそこに置く
         val z = 1
-        val state = equatorCircle(lng = 0.0, radiusPx = 30.0, z = z, fill = Color(0xFF00FF00), stroke = green, lat = 30.0)
+        val state =
+            equatorCircle(lng = 0.0, radiusPx = 30.0, z = z, fill = Color(0xFF00FF00), stroke = green, lat = 30.0)
         val r = renderer(state)
         val west = r.renderBitmap(0, 0, z)!!
         val east = r.renderBitmap(1, 0, z)!!
@@ -276,7 +283,8 @@ class CircleTileRendererDeviceTest {
     /** 直径 1 px 未満は 1 px の点（アンチエイリアスなし、塗りの色） */
     @Test
     fun subPixelCircleIsOnePixel() {
-        val state = CircleState(center = p(0.0, 0.0), radiusMeters = 100.0, fillColor = Color(0xFF00FF00), strokeColor = red)
+        val state =
+            CircleState(center = p(0.0, 0.0), radiusMeters = 100.0, fillColor = Color(0xFF00FF00), strokeColor = red)
         val bitmap = renderer(state).renderBitmap(0, 0, 0)!!
         var painted = 0
         for (py in 120..136) {
@@ -296,12 +304,17 @@ class CircleTileRendererDeviceTest {
     /** 直径 4 px 未満は縁を描かない（塗りだけ） */
     @Test
     fun underFourPixelsAcrossHasNoOutline() {
-        val state = equatorCircle(lng = 0.0, radiusPx = 1.5, z = 0, fill = Color(0xFF00FF00), stroke = red, strokeWidth = 2f)
+        val state =
+            equatorCircle(lng = 0.0, radiusPx = 1.5, z = 0, fill = Color(0xFF00FF00), stroke = red, strokeWidth = 2f)
         val bitmap = renderer(state).renderBitmap(0, 0, 0)!!
         for (py in 120..136) {
             for (px in 120..136) {
                 val pixel = bitmap.getPixel(px, py)
-                if (alpha(pixel) > 0) assertTrue("($px, $py) ${Integer.toHexString(pixel)}", (pixel and 0xFF0000) ushr 16 < 0x40)
+                if (alpha(pixel) >
+                    0
+                ) {
+                    assertTrue("($px, $py) ${Integer.toHexString(pixel)}", (pixel and 0xFF0000) ushr 16 < 0x40)
+                }
             }
         }
     }
@@ -358,8 +371,18 @@ class CircleTileRendererDeviceTest {
                 assertEquals("zIndex 1 が上", 0xFF0000, rgb(bitmap.getPixel(bitmap.width / 2, bitmap.height / 2)))
 
                 // 未指定: 南の円（自動値が大きい）が北の円の上
-                val south = equatorCircle(lng = 0.0, radiusPx = 20.0, z = 0, fill = green, stroke = green, zIndex = null, lat = -1.0)
-                val north = equatorCircle(lng = 0.0, radiusPx = 20.0, z = 0, fill = red, stroke = red, zIndex = null, lat = 1.0)
+                val south =
+                    equatorCircle(
+                        lng = 0.0,
+                        radiusPx = 20.0,
+                        z = 0,
+                        fill = green,
+                        stroke = green,
+                        zIndex = null,
+                        lat = -1.0,
+                    )
+                val north =
+                    equatorCircle(lng = 0.0, radiusPx = 20.0, z = 0, fill = red, stroke = red, zIndex = null, lat = 1.0)
                 set.setCircles(listOf(south, north))
                 val auto = set.renderer.renderBitmap(0, 0, 0)!!
                 assertEquals("南が上", 0x00FF00, rgb(auto.getPixel(auto.width / 2, auto.height / 2)))
@@ -373,8 +396,18 @@ class CircleTileRendererDeviceTest {
     fun invisibleCirclesDrawNothing_andEmptyTilesAreNull() {
         val r =
             renderer(
-                CircleState(center = p(40.0, 90.0), radiusMeters = 500_000.0, fillColor = Color.Transparent, strokeColor = Color.Transparent),
-                CircleState(center = p(40.0, 90.0), radiusMeters = 500_000.0, fillColor = Color.Transparent, strokeWidth = 0.dp),
+                CircleState(
+                    center = p(40.0, 90.0),
+                    radiusMeters = 500_000.0,
+                    fillColor = Color.Transparent,
+                    strokeColor = Color.Transparent,
+                ),
+                CircleState(
+                    center = p(40.0, 90.0), radiusMeters = 500_000.0, fillColor = Color.Transparent,
+                    strokeWidth =
+                        0
+                            .dp,
+                ),
             )
         assertNull(r.renderTile(TileRequest(x = 1, y = 0, z = 1)))
         assertNull(r.renderTile(TileRequest(x = 0, y = 0, z = 1)))
@@ -383,8 +416,22 @@ class CircleTileRendererDeviceTest {
     /** 色を変えたら、その円のタイルだけ描き直す（他はキャッシュ） */
     @Test
     fun inPlaceChangeRedrawsOnlyTheTilesItTouches() {
-        val west = CircleState(center = p(30.0, -90.0), radiusMeters = 300_000.0, fillColor = blue, strokeColor = blue, id = "west")
-        val east = CircleState(center = p(30.0, 90.0), radiusMeters = 300_000.0, fillColor = blue, strokeColor = blue, id = "east")
+        val west =
+            CircleState(
+                center = p(30.0, -90.0),
+                radiusMeters = 300_000.0,
+                fillColor = blue,
+                strokeColor = blue,
+                id = "west",
+            )
+        val east =
+            CircleState(
+                center = p(30.0, 90.0),
+                radiusMeters = 300_000.0,
+                fillColor = blue,
+                strokeColor = blue,
+                id = "east",
+            )
         val r = renderer(west, east)
         val westTile = TileRequest(x = 0, y = 0, z = 1)
         val eastTile = TileRequest(x = 1, y = 0, z = 1)

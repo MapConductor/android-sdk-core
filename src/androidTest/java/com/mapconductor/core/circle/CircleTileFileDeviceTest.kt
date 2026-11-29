@@ -174,6 +174,7 @@ class CircleTileFileDeviceTest {
                     .targetContext,
             )
             val directory = File(ResourceProvider.getAppContext().cacheDir, "mapconductor-circle-geometry")
+
             fun files() = directory.listFiles()?.toSet() ?: emptySet<File>()
             val set = CircleTileSet()
             try {

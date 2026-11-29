@@ -65,53 +65,98 @@ class CircleState(
             return mask
         }
     }
+
     internal fun captureValues(): Any = values
-    internal fun changeMaskSince(snapshot: Any, sameState: Boolean): Int {
+
+    internal fun changeMaskSince(
+        snapshot: Any,
+        sameState: Boolean,
+    ): Int {
         val applied = snapshot as Values
         val current = values
         if (current === applied) return 0
-        return if (sameState && current.revision != applied.revision) current.changedFields
-        else applied.difference(current)
+        return if (sameState && current.revision != applied.revision) {
+            current.changedFields
+        } else {
+            applied.difference(current)
+        }
     }
+
     internal fun snapshotFingerPrint(snapshot: Any): CircleFingerPrint = fingerPrint(snapshot as Values)
-    private var values by androidx.compose.runtime.mutableStateOf(Values(center, clickable, radiusMeters, geodesic, strokeColor, strokeWidth, fillColor, extra, zIndex, onClick))
+
+    private var values by androidx.compose.runtime
+        .mutableStateOf(
+            Values(
+                center,
+                clickable,
+                radiusMeters,
+                geodesic,
+                strokeColor,
+                strokeWidth,
+                fillColor,
+                extra,
+                zIndex,
+                onClick,
+            ),
+        )
 
     private fun update(next: Values) {
         if (values == next) return
-        values = next.copy(revision = values.revision + 1, changedFields = values.changedFields or values.difference(next))
+        values =
+            next.copy(revision = values.revision + 1, changedFields = values.changedFields or values.difference(next))
         mutations.notifyMutated()
     }
 
     var center: GeoPointInterface
         get() = values.center
-        set(value) { update(values.copy(center = value)) }
+        set(value) {
+            update(values.copy(center = value))
+        }
     var clickable: Boolean
         get() = values.clickable
-        set(value) { update(values.copy(clickable = value)) }
+        set(value) {
+            update(values.copy(clickable = value))
+        }
     var radiusMeters: Double
         get() = values.radiusMeters
-        set(value) { update(values.copy(radiusMeters = value)) }
+        set(value) {
+            update(values.copy(radiusMeters = value))
+        }
     var geodesic: Boolean
         get() = values.geodesic
-        set(value) { update(values.copy(geodesic = value)) }
+        set(value) {
+            update(values.copy(geodesic = value))
+        }
     var strokeColor: Color
         get() = values.strokeColor
-        set(value) { update(values.copy(strokeColor = value)) }
+        set(value) {
+            update(values.copy(strokeColor = value))
+        }
     var strokeWidth: Dp
         get() = values.strokeWidth
-        set(value) { update(values.copy(strokeWidth = value)) }
+        set(value) {
+            update(values.copy(strokeWidth = value))
+        }
     var fillColor: Color
         get() = values.fillColor
-        set(value) { update(values.copy(fillColor = value)) }
+        set(value) {
+            update(values.copy(fillColor = value))
+        }
     var extra: Serializable?
         get() = values.extra
-        set(value) { update(values.copy(extra = value)) }
+        set(value) {
+            update(values.copy(extra = value))
+        }
     var zIndex: Int?
         get() = values.zIndex
-        set(value) { update(values.copy(zIndex = value)) }
+        set(value) {
+            update(values.copy(zIndex = value))
+        }
     var onClick: OnCircleEventHandler?
         get() = values.onClick
-        set(value) { update(values.copy(onClick = value)) }
+        set(value) {
+            update(values.copy(onClick = value))
+        }
 
     /**
      * Called once each time this circle goes from not being on the map to being on it:

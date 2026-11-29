@@ -153,6 +153,7 @@ internal object GlShapeRasterizer {
         private val coverExtentAt: Int
         private val circleExtentAt: Int
         private val lineExtentAt: Int
+
         /** Direct buffers for uploads, grown as needed and kept. */
         private var uploadBytes: ByteBuffer = ByteBuffer.allocateDirect(1 shl 16).order(ByteOrder.nativeOrder())
         private var targets = HashMap<Int, Targets>()
@@ -206,7 +207,13 @@ internal object GlShapeRasterizer {
             GLES30.glColorMask(true, true, true, true)
             GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_STENCIL_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
             GLES30.glEnable(GLES30.GL_BLEND)
-            GLES30.glBlendFuncSeparate(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA, GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+            GLES30
+                .glBlendFuncSeparate(
+                    GLES30.GL_ONE,
+                    GLES30.GL_ONE_MINUS_SRC_ALPHA,
+                    GLES30.GL_ONE,
+                    GLES30.GL_ONE_MINUS_SRC_ALPHA,
+                )
             GLES30.glEnable(GLES30.GL_STENCIL_TEST)
             GLES30.glDisable(GLES30.GL_DEPTH_TEST)
             GLES30.glDisable(GLES30.GL_CULL_FACE)
@@ -219,7 +226,13 @@ internal object GlShapeRasterizer {
             upload(LINES, scene.lineVertices)
             if (scene.lineColors.size > 0) {
                 GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, buffers[LINE_COLORS])
-                GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, scene.lineColors.size * 4, ints(scene.lineColors.data, scene.lineColors.size), GLES30.GL_STREAM_DRAW)
+                GLES30
+                    .glBufferData(
+                        GLES30.GL_ARRAY_BUFFER,
+                        scene.lineColors.size * 4,
+                        ints(scene.lineColors.data, scene.lineColors.size),
+                        GLES30.GL_STREAM_DRAW,
+                    )
             }
 
             val extent = pixels.toFloat()
@@ -248,7 +261,19 @@ internal object GlShapeRasterizer {
 
             GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, target.msaa)
             GLES30.glBindFramebuffer(GLES30.GL_DRAW_FRAMEBUFFER, target.resolve)
-            GLES30.glBlitFramebuffer(0, 0, pixels, pixels, 0, 0, pixels, pixels, GLES30.GL_COLOR_BUFFER_BIT, GLES30.GL_NEAREST)
+            GLES30
+                .glBlitFramebuffer(
+                    0,
+                    0,
+                    pixels,
+                    pixels,
+                    0,
+                    0,
+                    pixels,
+                    pixels,
+                    GLES30.GL_COLOR_BUFFER_BIT,
+                    GLES30.GL_NEAREST,
+                )
             GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, target.resolve)
             val out = ByteBuffer.allocateDirect(pixels * pixels * 4).order(ByteOrder.nativeOrder())
             GLES30.glReadPixels(0, 0, pixels, pixels, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, out)
@@ -369,7 +394,13 @@ internal object GlShapeRasterizer {
         ) {
             if (values.size == 0) return
             GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, buffers[index])
-            GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, values.size * 4, floats(values.data, values.size), GLES30.GL_STREAM_DRAW)
+            GLES30
+                .glBufferData(
+                    GLES30.GL_ARRAY_BUFFER,
+                    values.size * 4,
+                    floats(values.data, values.size),
+                    GLES30.GL_STREAM_DRAW,
+                )
         }
 
         /** [values] in the shared upload buffer, grown when too small. */
@@ -397,7 +428,8 @@ internal object GlShapeRasterizer {
 
         private fun staging(bytes: Int): ByteBuffer {
             if (uploadBytes.capacity() < bytes) {
-                uploadBytes = ByteBuffer.allocateDirect(Integer.highestOneBit(bytes) shl 1).order(ByteOrder.nativeOrder())
+                uploadBytes =
+                    ByteBuffer.allocateDirect(Integer.highestOneBit(bytes) shl 1).order(ByteOrder.nativeOrder())
             }
             uploadBytes.clear()
             return uploadBytes
@@ -409,18 +441,47 @@ internal object GlShapeRasterizer {
             GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, renderbuffers[0])
             GLES30.glRenderbufferStorageMultisample(GLES30.GL_RENDERBUFFER, samples, GLES30.GL_RGBA8, pixels, pixels)
             GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, renderbuffers[1])
-            GLES30.glRenderbufferStorageMultisample(GLES30.GL_RENDERBUFFER, samples, GLES30.GL_DEPTH24_STENCIL8, pixels, pixels)
+            GLES30
+                .glRenderbufferStorageMultisample(
+                    GLES30.GL_RENDERBUFFER,
+                    samples,
+                    GLES30.GL_DEPTH24_STENCIL8,
+                    pixels,
+                    pixels,
+                )
             GLES30.glBindRenderbuffer(GLES30.GL_RENDERBUFFER, renderbuffers[2])
             GLES30.glRenderbufferStorage(GLES30.GL_RENDERBUFFER, GLES30.GL_RGBA8, pixels, pixels)
             val framebuffers = IntArray(2)
             GLES30.glGenFramebuffers(2, framebuffers, 0)
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, framebuffers[0])
-            GLES30.glFramebufferRenderbuffer(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_RENDERBUFFER, renderbuffers[0])
-            GLES30.glFramebufferRenderbuffer(GLES30.GL_FRAMEBUFFER, GLES30.GL_DEPTH_STENCIL_ATTACHMENT, GLES30.GL_RENDERBUFFER, renderbuffers[1])
-            check(GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER) == GLES30.GL_FRAMEBUFFER_COMPLETE) { "MSAA framebuffer incomplete" }
+            GLES30
+                .glFramebufferRenderbuffer(
+                    GLES30.GL_FRAMEBUFFER,
+                    GLES30.GL_COLOR_ATTACHMENT0,
+                    GLES30.GL_RENDERBUFFER,
+                    renderbuffers[0],
+                )
+            GLES30
+                .glFramebufferRenderbuffer(
+                    GLES30.GL_FRAMEBUFFER,
+                    GLES30.GL_DEPTH_STENCIL_ATTACHMENT,
+                    GLES30.GL_RENDERBUFFER,
+                    renderbuffers[1],
+                )
+            check(GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER) == GLES30.GL_FRAMEBUFFER_COMPLETE) {
+                "MSAA framebuffer incomplete"
+            }
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, framebuffers[1])
-            GLES30.glFramebufferRenderbuffer(GLES30.GL_FRAMEBUFFER, GLES30.GL_COLOR_ATTACHMENT0, GLES30.GL_RENDERBUFFER, renderbuffers[2])
-            check(GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER) == GLES30.GL_FRAMEBUFFER_COMPLETE) { "resolve framebuffer incomplete" }
+            GLES30
+                .glFramebufferRenderbuffer(
+                    GLES30.GL_FRAMEBUFFER,
+                    GLES30.GL_COLOR_ATTACHMENT0,
+                    GLES30.GL_RENDERBUFFER,
+                    renderbuffers[2],
+                )
+            check(GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER) == GLES30.GL_FRAMEBUFFER_COMPLETE) {
+                "resolve framebuffer incomplete"
+            }
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
             return Targets(framebuffers[0], framebuffers[1])
         }
@@ -485,12 +546,28 @@ internal object GlShapeRasterizer {
                     )
                 val configs = arrayOfNulls<EGLConfig>(1)
                 val count = IntArray(1)
-                check(EGL14.eglChooseConfig(display, attributes, 0, configs, 0, 1, count, 0) && count[0] > 0) { "no GLES 3 config" }
+                check(EGL14.eglChooseConfig(display, attributes, 0, configs, 0, 1, count, 0) && count[0] > 0) {
+                    "no GLES 3 config"
+                }
                 val config = configs[0]
                 val context =
-                    EGL14.eglCreateContext(display, config, EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE), 0)
+                    EGL14
+                        .eglCreateContext(
+                            display,
+                            config,
+                            EGL14.EGL_NO_CONTEXT,
+                            intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, EGL14.EGL_NONE),
+                            0,
+                        )
                 check(context != EGL14.EGL_NO_CONTEXT) { "eglCreateContext" }
-                val surface = EGL14.eglCreatePbufferSurface(display, config, intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0)
+                val surface =
+                    EGL14
+                        .eglCreatePbufferSurface(
+                            display,
+                            config,
+                            intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE),
+                            0,
+                        )
                 check(surface != EGL14.EGL_NO_SURFACE) { "eglCreatePbufferSurface" }
                 check(EGL14.eglMakeCurrent(display, surface, surface, context)) { "eglMakeCurrent" }
                 return Context(display, context, surface)

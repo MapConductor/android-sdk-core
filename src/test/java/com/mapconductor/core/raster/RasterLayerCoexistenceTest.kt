@@ -3,11 +3,11 @@ package com.mapconductor.core.raster
 import com.mapconductor.core.circle.circleTileRasterLayerState
 import com.mapconductor.core.polygon.polygonTileRasterLayerState
 import com.mapconductor.core.polyline.polylineTileRasterLayerState
+import org.junit.Assert.assertEquals
+import org.junit.Test
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 /**
  * 1 枚の地図に載るラスターレイヤーは 5 系統ある。アプリの RasterLayer（add = composition）、
@@ -34,8 +34,9 @@ class RasterLayerCoexistenceTest {
         override suspend fun onAdd(data: List<RasterLayerOverlayRendererInterface.AddParamsInterface>): List<String?> =
             data.map { it.state.id.also(onMap::add) }
 
-        override suspend fun onChange(data: List<RasterLayerOverlayRendererInterface.ChangeParamsInterface<String>>): List<String?> =
-            data.map { it.current.state.id }
+        override suspend fun onChange(
+            data: List<RasterLayerOverlayRendererInterface.ChangeParamsInterface<String>>,
+        ): List<String?> = data.map { it.current.state.id }
 
         override suspend fun onRemove(data: List<RasterLayerEntityInterface<String>>) {
             data.forEach { onMap.remove(it.state.id) }

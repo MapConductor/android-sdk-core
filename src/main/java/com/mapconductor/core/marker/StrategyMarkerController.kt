@@ -135,7 +135,8 @@ class StrategyMarkerController<ActualMarker>(
         val holder = renderer.holder
         val touchScreen = holder.toScreenOffset(position) ?: return null
         val bounds = MarkerHitPick.searchBounds(position, touchScreen, holder::toScreenOffset) ?: return null
-        return MarkerHitPick.pick(touchScreen, strategy.markerManager.findMarkersInBounds(bounds), holder::toScreenOffset)
+        return MarkerHitPick
+            .pick(touchScreen, strategy.markerManager.findMarkersInBounds(bounds), holder::toScreenOffset)
     }
 
     override suspend fun onCameraChanged(mapCameraPosition: MapCameraPosition) {

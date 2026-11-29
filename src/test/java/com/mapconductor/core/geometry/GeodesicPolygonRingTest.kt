@@ -49,7 +49,9 @@ class GeodesicPolygonRingTest {
         actual: List<GeoPointInterface>,
     ) {
         assertEquals(expected.size, actual.size)
-        expected.indices.forEach { i -> assertTrue("point $i: ${actual[i]} != ${expected[i]}", same(expected[i], actual[i])) }
+        expected.indices.forEach { i ->
+            assertTrue("point $i: ${actual[i]} != ${expected[i]}", same(expected[i], actual[i]))
+        }
     }
 
     /** 輪郭（閉じたリングをポリラインとして密度化）から、末尾の重複点を除いたもの。 */
@@ -123,10 +125,19 @@ class GeodesicPolygonRingTest {
     fun nonGeodesicFill_matchesOutline_includingClosingEdge() {
         val unwrapped = buildUnwrappedPolygonRings(triangle, emptyList(), geodesic = false).outerRings.single()
         assertSamePoints(outlineOf(triangle, false), unwrapped)
-        assertSamePoints(outlineOf(triangle, false), buildPolygonRings(triangle, emptyList(), geodesic = false).outerRings.single())
+        assertSamePoints(
+            outlineOf(triangle, false),
+            buildPolygonRings(triangle, emptyList(), geodesic = false)
+                .outerRings
+                .single(),
+        )
 
         // 閉じる辺（アイスランド → ボストン）の緯度経度の中点が点列に含まれる（弦の上ではない）。
-        val mid = GeoPoint.fromLatLong((iceland.latitude + boston.latitude) / 2, (iceland.longitude + boston.longitude) / 2)
+        val mid =
+            GeoPoint.fromLatLong(
+                (iceland.latitude + boston.latitude) / 2,
+                (iceland.longitude + boston.longitude) / 2,
+            )
         val nearest = unwrapped.minOf { hypot(it.latitude - mid.latitude, it.longitude - mid.longitude) }
         assertTrue("nearest $nearest", nearest < 0.1)
     }
@@ -144,7 +155,12 @@ class GeodesicPolygonRingTest {
         val unwrapped = buildUnwrappedPolygonRings(outer, listOf(hole), geodesic = true)
         assertSamePoints(outlineOf(hole, true), unwrapped.holeRings.single())
         assertSamePoints(outlineOf(outer, true), unwrapped.outerRings.single())
-        assertSamePoints(outlineOf(hole, true), buildPolygonRings(outer, listOf(hole), geodesic = true).holeRings.single())
+        assertSamePoints(
+            outlineOf(hole, true),
+            buildPolygonRings(outer, listOf(hole), geodesic = true)
+                .holeRings
+                .single(),
+        )
     }
 
     @Test
@@ -160,7 +176,12 @@ class GeodesicPolygonRingTest {
         val unwrapped = buildUnwrappedPolygonRings(outer, listOf(hole), geodesic = false)
         assertSamePoints(outlineOf(hole, false), unwrapped.holeRings.single())
         assertSamePoints(outlineOf(outer, false), unwrapped.outerRings.single())
-        assertSamePoints(outlineOf(hole, false), buildPolygonRings(outer, listOf(hole), geodesic = false).holeRings.single())
+        assertSamePoints(
+            outlineOf(hole, false),
+            buildPolygonRings(outer, listOf(hole), geodesic = false)
+                .holeRings
+                .single(),
+        )
     }
 
     @Test
@@ -197,7 +218,13 @@ class GeodesicPolygonRingTest {
         val inside = GeoPoint.fromLatLong(linearLat - 0.5, midLng)
 
         val manager = PolygonManager<Unit>()
-        manager.registerEntity(PolygonEntity(polygon = Unit, state = PolygonState(points = triangle, id = "p", geodesic = false)))
+        manager
+            .registerEntity(
+                PolygonEntity(
+                    polygon = Unit,
+                    state = PolygonState(points = triangle, id = "p", geodesic = false),
+                ),
+            )
         assertNull(manager.find(between))
         assertEquals("p", manager.find(inside)?.state?.id)
     }

@@ -1,9 +1,9 @@
 package com.mapconductor.core.polyline
 
-import kotlinx.coroutines.flow.StateFlow
 import com.mapconductor.core.raster.RasterLayerSource
 import com.mapconductor.core.raster.RasterLayerState
 import com.mapconductor.core.shapetile.ShapeTiler
+import kotlinx.coroutines.flow.StateFlow
 
 /** The id of the raster layer that shows tiled polylines. */
 const val POLYLINE_TILE_LAYER_ID: String = "mc-polyline-tiles"

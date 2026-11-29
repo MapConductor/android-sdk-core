@@ -1,16 +1,16 @@
 package com.mapconductor.core.circle
 
-import kotlinx.coroutines.flow.StateFlow
 import com.mapconductor.core.normalizeLng
+import com.mapconductor.core.projection.Earth
 import com.mapconductor.core.raster.RasterLayerSource
 import com.mapconductor.core.raster.RasterLayerState
 import com.mapconductor.core.shapetile.ShapeTiler
-import com.mapconductor.core.projection.Earth
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.sin
+import kotlinx.coroutines.flow.StateFlow
 
 /** The id of the raster layer that shows tiled circles. */
 const val CIRCLE_TILE_LAYER_ID: String = "mc-circle-tiles"
@@ -81,6 +81,7 @@ class CircleTiler(
     fun isTiled(id: String): Boolean = tiler.isTiled(id)
 
     internal fun state(id: String): CircleState? = tileSet.shapes.source(id)
+
     internal fun visitStates(action: (CircleState) -> Unit) = tileSet.shapes.visitSources(action)
 
     /**
