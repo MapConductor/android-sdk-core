@@ -3300,6 +3300,39 @@ public final class com.mapconductor.core.raster.TileScheme extends java.lang.Enu
   public static com.mapconductor.core.raster.TileScheme valueOf(java.lang.String);
   public static kotlin.enums.EnumEntries<com.mapconductor.core.raster.TileScheme> getEntries();
 }
+public final class com.mapconductor.core.rectangle.RectangleEvent {
+  public com.mapconductor.core.rectangle.RectangleEvent(com.mapconductor.core.rectangle.RectangleState, com.mapconductor.core.features.GeoPointInterface);
+  public final com.mapconductor.core.rectangle.RectangleState getState();
+  public final com.mapconductor.core.features.GeoPointInterface getClicked();
+}
+public final class com.mapconductor.core.rectangle.RectangleKt {
+}
+public final class com.mapconductor.core.rectangle.RectangleState {
+  public com.mapconductor.core.rectangle.RectangleState(com.mapconductor.core.features.GeoRectBounds, java.lang.String, long, float, long, boolean, int, java.io.Serializable, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, int, kotlin.jvm.internal.DefaultConstructorMarker);
+  public final java.lang.String getId();
+  public final com.mapconductor.core.features.GeoRectBounds getBounds();
+  public final void setBounds(com.mapconductor.core.features.GeoRectBounds);
+  public final long getStrokeColor-0d7_KjU();
+  public final void setStrokeColor-8_81llA(long);
+  public final float getStrokeWidth-D9Ej5fM();
+  public final void setStrokeWidth-0680j_4(float);
+  public final long getFillColor-0d7_KjU();
+  public final void setFillColor-8_81llA(long);
+  public final boolean getClickable();
+  public final void setClickable(boolean);
+  public final int getZIndex();
+  public final void setZIndex(int);
+  public final java.io.Serializable getExtra();
+  public final void setExtra(java.io.Serializable);
+  public final kotlin.jvm.functions.Function1<com.mapconductor.core.rectangle.RectangleEvent, kotlin.Unit> getOnClick();
+  public final void setOnClick(kotlin.jvm.functions.Function1<? super com.mapconductor.core.rectangle.RectangleEvent, kotlin.Unit>);
+  public final kotlin.jvm.functions.Function1<com.mapconductor.core.rectangle.RectangleState, kotlin.Unit> getOnAdded();
+  public final void setOnAdded(kotlin.jvm.functions.Function1<? super com.mapconductor.core.rectangle.RectangleState, kotlin.Unit>);
+  public final com.mapconductor.core.rectangle.RectangleState copy-cWpAVu8(com.mapconductor.core.features.GeoRectBounds, java.lang.String, long, float, long, boolean, int, java.io.Serializable, kotlin.jvm.functions.Function1<? super com.mapconductor.core.rectangle.RectangleEvent, kotlin.Unit>, kotlin.jvm.functions.Function1<? super com.mapconductor.core.rectangle.RectangleState, kotlin.Unit>);
+  public boolean equals(java.lang.Object);
+  public int hashCode();
+  public com.mapconductor.core.rectangle.RectangleState(com.mapconductor.core.features.GeoRectBounds, java.lang.String, long, float, long, boolean, int, java.io.Serializable, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, kotlin.jvm.internal.DefaultConstructorMarker);
+}
 final class com.mapconductor.core.shapetile.GlShapeRasterizer$Context {
   public static final com.mapconductor.core.shapetile.GlShapeRasterizer$Context$Companion Companion;
   public static final int FILL;
