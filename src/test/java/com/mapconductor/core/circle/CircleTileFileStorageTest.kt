@@ -115,7 +115,11 @@ class CircleTileFileStorageTest {
             assertNull(after[0])
             assertNotNull(atLimit[0])
             assertTrue(after[1]!!.matches(state(30, false)))
-        } finally { before.release(); atLimit.release(); after.release() }
+        } finally {
+            before.release()
+            atLimit.release()
+            after.release()
+        }
         assertTrue(temporary.root.listFiles()!!.isEmpty())
     }
 
@@ -144,19 +148,32 @@ class CircleTileFileStorageTest {
     private fun scattered(count: Int) =
         List(count) { i ->
             if (i % 4 == 0) {
-                CircleState(center = GeoPoint(42.0 + i * 0.000001, -71.0), radiusMeters = 100.0 + i, fillColor = Color.Blue)
+                CircleState(
+                    center = GeoPoint(42.0 + i * 0.000001, -71.0),
+                    radiusMeters = 100.0 + i,
+                    fillColor = Color.Blue,
+                )
             } else {
-                CircleState(center = GeoPoint(30.0 + (i % 50), -120.0 + (i % 97) * 0.5), radiusMeters = 100.0 + i, fillColor = Color.Red)
+                CircleState(
+                    center = GeoPoint(30.0 + (i % 50), -120.0 + (i % 97) * 0.5),
+                    radiusMeters = 100.0 + i,
+                    fillColor = Color.Red,
+                )
             }
         }
 
     private fun byPlace(states: List<CircleState>) =
-        StorageOrder.sortedBy(states.size) { StorageOrder.mortonCellKey(states[it].center.latitude, states[it].center.longitude) }
+        StorageOrder.sortedBy(states.size) {
+            StorageOrder
+                .mortonCellKey(states[it].center.latitude, states[it].center.longitude)
+        }
 
     @Test fun storedByPlaceReadsAndIndexesByTheListsIndices() {
         val states = scattered(2048)
         val order = byPlace(states)
-        val storage = CircleTileFileStorage.create(temporary.root, states.size, { TileCircle.from(states[it]) }, order = order)
+        val storage =
+            CircleTileFileStorage
+                .create(temporary.root, states.size, { TileCircle.from(states[it]) }, order = order)
         try {
             assertEquals(order, storage.storageOrder)
             // The ones here, before anything else is read: contiguous in storage,
@@ -166,11 +183,16 @@ class CircleTileFileStorageTest {
             val seen = BooleanArray(here.size)
             storage.forEachRecord(here, {}) { k, bytes, offset, _ ->
                 seen[k] = true
-                assertEquals(TileCircle.from(states[here[k]])!!.bbox[0], bytes!!.getDouble(offset + 24) - bytes.getDouble(offset + 40), 1e-12)
+                assertEquals(
+                    TileCircle.from(states[here[k]])!!.bbox[0],
+                    bytes!!.getDouble(offset + 24) - bytes.getDouble(offset + 40), 1e-12,
+                )
             }
             assertTrue(seen.all { it })
             assertTrue("blocks read: ${storage.allocatedReadBuffers}", storage.allocatedReadBuffers <= 2)
-            val plain = CircleTileFileStorage.create(temporary.newFolder(), states.size, { TileCircle.from(states[it]) })
+            val plain =
+                CircleTileFileStorage
+                    .create(temporary.newFolder(), states.size, { TileCircle.from(states[it]) })
             try {
                 plain.forEachRecord(here, {}) { _, _, _, _ -> }
                 assertEquals("blocks read in index order", 4, plain.allocatedReadBuffers)
@@ -188,9 +210,15 @@ class CircleTileFileStorageTest {
 
     @Test fun storedByPlaceKeepsIndicesThroughUpdatesAndCompaction() {
         val states = scattered(4096)
-        val storage = CircleTileFileStorage.create(temporary.root, states.size, { TileCircle.from(states[it]) }, order = byPlace(states))
+        val storage =
+            CircleTileFileStorage
+                .create(temporary.root, states.size, { TileCircle.from(states[it]) }, order = byPlace(states))
         // More than the override limit: compacts into a new file in the same order.
-        val changed = (0 until 3000).map { it to TileCircle.from(CircleState(center = GeoPoint(10.0, 10.0 + it * 0.001), radiusMeters = 7.0)) }
+        val changed =
+            (0 until 3000).map {
+                it to
+                    TileCircle.from(CircleState(center = GeoPoint(10.0, 10.0 + it * 0.001), radiusMeters = 7.0))
+            }
         val after = storage.updated(changed)
         storage.release()
         try {
@@ -208,11 +236,19 @@ class CircleTileFileStorageTest {
         val order = byPlace(states)
         val plain = ShapeGridIndex.build(boxes.size) { boxes[it] }
         val read = ArrayList<Int>()
-        val ordered = ShapeGridIndex.build(boxes.size, order) { read.add(it); boxes[it] }
+        val ordered =
+            ShapeGridIndex.build(boxes.size, order) {
+                read.add(it)
+                boxes[it]
+            }
         assertEquals("built in storage order", order.indexAt.toList(), read)
         for ((x, y, size) in listOf(Triple(0.3, 0.37, 0.001), Triple(0.0, 0.0, 1.0), Triple(0.16, 0.38, 0.05))) {
             val inspected = ArrayList<Int>()
-            val answer = ordered.query({ inspected.add(it); boxes[it] }, x, y, x + size, y + size, order)
+            val answer =
+                ordered.query({
+                    inspected.add(it)
+                    boxes[it]
+                }, x, y, x + size, y + size, order)
             assertArrayEquals(plain.query({ boxes[it] }, x, y, x + size, y + size), answer)
             assertEquals("boxes read in storage order", inspected.sortedBy { order.positionOf[it] }, inspected)
         }
@@ -223,6 +259,16 @@ class CircleTileFileStorageTest {
         assertEquals((1 shl 22) or (1 shl 23), StorageOrder.mortonCellKey(0.0, 0.0))
         val order = StorageOrder.sortedBy(6) { intArrayOf(5, 1, 5, 0, 1, 5)[it] }
         assertArrayEquals(intArrayOf(3, 1, 4, 0, 2, 5), order.indexAt)
-        assertArrayEquals(intArrayOf(3, 1, 4, 0, 2, 5).let { a -> IntArray(6).also { p -> a.forEachIndexed { pos, i -> p[i] = pos } } }, order.positionOf)
+        assertArrayEquals(
+            intArrayOf(3, 1, 4, 0, 2, 5).let { a ->
+                IntArray(6).also { p ->
+                    a.forEachIndexed { pos, i ->
+                        p[i] =
+                            pos
+                    }
+                }
+            },
+            order.positionOf,
+        )
     }
 }

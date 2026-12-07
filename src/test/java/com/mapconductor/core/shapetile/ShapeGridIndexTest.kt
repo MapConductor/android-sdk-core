@@ -6,18 +6,25 @@ import kotlin.random.Random
 
 class ShapeGridIndexTest {
     @Test fun wideQueriesUseOccupiedGroupsInsteadOfScanningEveryShape() {
-        val boxes = List(4096) { i ->
-            val x = (i % 64 + 0.5) / 64.0
-            val y = (i / 64 + 0.5) / 64.0
-            doubleArrayOf(x, y, x + 0.000001, y + 0.000001)
-        }
+        val boxes =
+            List(4096) { i ->
+                val x = (i % 64 + 0.5) / 64.0
+                val y = (i / 64 + 0.5) / 64.0
+                doubleArrayOf(x, y, x + 0.000001, y + 0.000001)
+            }
         val index = ShapeGridIndex.build(boxes.size) { boxes[it] }
         var inspected = 0
-        val actual = index.query({ inspected++; boxes[it] }, 0.1, 0.1, 0.1625, 0.1625)
-        val expected = boxes.indices.filter { i ->
-            val b = boxes[i]
-            b[0] <= 0.1625 && b[2] >= 0.1 && b[1] <= 0.1625 && b[3] >= 0.1
-        }.toIntArray()
+        val actual =
+            index.query({
+                inspected++
+                boxes[it]
+            }, 0.1, 0.1, 0.1625, 0.1625)
+        val expected =
+            boxes.indices
+                .filter { i ->
+                    val b = boxes[i]
+                    b[0] <= 0.1625 && b[2] >= 0.1 && b[1] <= 0.1625 && b[3] >= 0.1
+                }.toIntArray()
         assertArrayEquals(expected, actual)
         org.junit.Assert.assertTrue("inspected $inspected of ${boxes.size}", inspected < boxes.size / 4)
     }

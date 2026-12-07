@@ -361,7 +361,9 @@ abstract class AbstractMarkerController<ActualMarker>(
         val holder = renderer.holder
         val touchScreen = holder.toScreenOffset(position) ?: return null
         val bounds = MarkerHitPick.searchBounds(position, touchScreen, holder::toScreenOffset) ?: return null
-        return MarkerHitPick.pick(touchScreen, markerManager.findMarkersInBounds(bounds), holder::toScreenOffset)
+        // 候補が無ければ既定アイコンを作らずに返す（作るだけで Typeface を読む）。
+        val candidates = markerManager.findMarkersInBounds(bounds).ifEmpty { return null }
+        return MarkerHitPick.pick(touchScreen, candidates, holder::toScreenOffset)
     }
 
     override val kind: OverlayKind = OverlayKind.Marker

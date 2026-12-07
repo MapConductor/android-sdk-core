@@ -38,12 +38,12 @@ import com.mapconductor.core.raster.RasterLayerCapableInterface
 import com.mapconductor.core.raster.RasterLayerOverlay
 import com.mapconductor.core.raster.RasterLayerSource
 import com.mapconductor.core.raster.RasterLayerState
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 
 /**
  * `onAdded` of the overlay states.
@@ -429,6 +429,6 @@ class OverlayOnAddedTest {
         assertEquals(a.fingerPrint(), square(0, null).fingerPrint())
         val marker = MarkerState(position = GeoPoint.fromLatLong(0.0, 0.0), id = "m", onAdded = { })
         assertTrue(marker.copy().onAdded === marker.onAdded)
-        assertEquals(marker.fingerPrint(), marker.copy(onAdded = null).fingerPrint())
+        assertEquals(marker.fingerPrint(), marker.copy(id = marker.id, onAdded = null).fingerPrint())
     }
 }

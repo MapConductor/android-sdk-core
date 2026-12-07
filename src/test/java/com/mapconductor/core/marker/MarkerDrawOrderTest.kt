@@ -66,7 +66,8 @@ class MarkerDrawOrderTest {
 
     @Test
     fun headingZeroKeepsNorthUpOrder() {
-        val points = listOf(tokyo, sydney, north, south, east, west, GeoPoint(60.0, -170.0, 0.0), GeoPoint(-10.0, 20.0, 0.0))
+        val points =
+            listOf(tokyo, sydney, north, south, east, west, GeoPoint(60.0, -170.0, 0.0), GeoPoint(-10.0, 20.0, 0.0))
         for (a in points) {
             for (b in points) {
                 if (a == b) continue
@@ -101,7 +102,9 @@ class MarkerDrawOrderTest {
             for (a in listOf(north, south, east, west, sydney)) {
                 for (b in listOf(north, south, east, west, sydney)) {
                     assertTrue(MarkerDrawOrder.of(1, a, heading, 139.8) > MarkerDrawOrder.of(null, b, heading, 139.8))
-                    assertTrue(MarkerDrawOrder.ofInt(1, a, heading, 139.8) > MarkerDrawOrder.ofInt(null, b, heading, 139.8))
+                    assertTrue(
+                        MarkerDrawOrder.ofInt(1, a, heading, 139.8) > MarkerDrawOrder.ofInt(null, b, heading, 139.8),
+                    )
                     val v = MarkerDrawOrder.of(0, a, heading, 139.8)
                     assertTrue(v >= 0.0 && v < 0.5)
                 }

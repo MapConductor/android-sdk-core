@@ -36,11 +36,11 @@ import com.mapconductor.core.raster.RasterLayerManager
 import com.mapconductor.core.raster.RasterLayerOverlayRendererInterface
 import com.mapconductor.core.raster.RasterLayerSource
 import com.mapconductor.core.raster.RasterLayerState
+import org.junit.Assert.assertEquals
+import org.junit.Test
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 /**
  * clear() の後、地図に何も残らないこと。
@@ -76,7 +76,10 @@ class OverlayClearOrderTest {
     ) : PolygonOverlayRendererInterface<String> {
         val drawn = Drawn { manager.allEntities().map { it.state.id } }
 
-        override suspend fun onAdd(data: List<PolygonOverlayRendererInterface.AddParamsInterface>) = data.map { it.state.id }
+        override suspend fun onAdd(data: List<PolygonOverlayRendererInterface.AddParamsInterface>) =
+            data.map {
+                it.state.id
+            }
 
         override suspend fun onChange(data: List<PolygonOverlayRendererInterface.ChangeParamsInterface<String>>) =
             data.map { it.current.state.id }
@@ -92,7 +95,13 @@ class OverlayClearOrderTest {
             val manager = PolygonManager<String>()
             val renderer = PolygonGl(manager)
             val controller = object : PolygonController<String>(manager, renderer) {}
-            controller.add(listOf(PolygonState(points = listOf(a, b, c), id = "p1"), PolygonState(points = listOf(a, b, c), id = "p2")))
+            controller
+                .add(
+                    listOf(
+                        PolygonState(points = listOf(a, b, c), id = "p1"),
+                        PolygonState(points = listOf(a, b, c), id = "p2"),
+                    ),
+                )
             assertEquals(listOf("p1", "p2"), renderer.drawn.ids)
 
             controller.clear()
@@ -107,7 +116,10 @@ class OverlayClearOrderTest {
     ) : PolylineOverlayRendererInterface<String> {
         val drawn = Drawn { manager.allEntities().map { it.state.id } }
 
-        override suspend fun onAdd(data: List<PolylineOverlayRendererInterface.AddParamsInterface>) = data.map { it.state.id }
+        override suspend fun onAdd(data: List<PolylineOverlayRendererInterface.AddParamsInterface>) =
+            data.map {
+                it.state.id
+            }
 
         override suspend fun onChange(data: List<PolylineOverlayRendererInterface.ChangeParamsInterface<String>>) =
             data.map { it.current.state.id }
@@ -123,7 +135,13 @@ class OverlayClearOrderTest {
             val manager = PolylineManager<String>()
             val renderer = PolylineGl(manager)
             val controller = object : PolylineController<String>(manager, renderer) {}
-            controller.add(listOf(PolylineState(points = listOf(a, b), id = "l1"), PolylineState(points = listOf(b, c), id = "l2")))
+            controller
+                .add(
+                    listOf(
+                        PolylineState(points = listOf(a, b), id = "l1"),
+                        PolylineState(points = listOf(b, c), id = "l2"),
+                    ),
+                )
             assertEquals(listOf("l1", "l2"), renderer.drawn.ids)
 
             controller.clear()
@@ -138,7 +156,10 @@ class OverlayClearOrderTest {
     ) : CircleOverlayRendererInterface<String> {
         val drawn = Drawn { manager.allEntities().map { it.state.id } }
 
-        override suspend fun onAdd(data: List<CircleOverlayRendererInterface.AddParamsInterface>) = data.map { it.state.id }
+        override suspend fun onAdd(data: List<CircleOverlayRendererInterface.AddParamsInterface>) =
+            data.map {
+                it.state.id
+            }
 
         override suspend fun onChange(data: List<CircleOverlayRendererInterface.ChangeParamsInterface<String>>) =
             data.map { it.current.state.id }
@@ -155,7 +176,10 @@ class OverlayClearOrderTest {
             val renderer = CircleGl(manager)
             val controller = object : CircleController<String>(manager, renderer) {}
             controller.add(
-                listOf(CircleState(center = a, radiusMeters = 100.0, id = "c1"), CircleState(center = b, radiusMeters = 50.0, id = "c2")),
+                listOf(
+                    CircleState(center = a, radiusMeters = 100.0, id = "c1"),
+                    CircleState(center = b, radiusMeters = 50.0, id = "c2"),
+                ),
             )
             assertEquals(listOf("c1", "c2"), renderer.drawn.ids)
 
@@ -171,7 +195,10 @@ class OverlayClearOrderTest {
     ) : GroundImageOverlayRendererInterface<String> {
         val drawn = Drawn { manager.allEntities().map { it.state.id } }
 
-        override suspend fun onAdd(data: List<GroundImageOverlayRendererInterface.AddParamsInterface>) = data.map { it.state.id }
+        override suspend fun onAdd(data: List<GroundImageOverlayRendererInterface.AddParamsInterface>) =
+            data.map {
+                it.state.id
+            }
 
         override suspend fun onChange(data: List<GroundImageOverlayRendererInterface.ChangeParamsInterface<String>>) =
             data.map { it.current.state.id }
@@ -225,7 +252,10 @@ class OverlayClearOrderTest {
     ) : RasterLayerOverlayRendererInterface<String> {
         val drawn = Drawn { manager.allEntities().map { it.state.id } }
 
-        override suspend fun onAdd(data: List<RasterLayerOverlayRendererInterface.AddParamsInterface>) = data.map { it.state.id }
+        override suspend fun onAdd(data: List<RasterLayerOverlayRendererInterface.AddParamsInterface>) =
+            data.map {
+                it.state.id
+            }
 
         override suspend fun onChange(data: List<RasterLayerOverlayRendererInterface.ChangeParamsInterface<String>>) =
             data.map { it.current.state.id }
@@ -243,8 +273,14 @@ class OverlayClearOrderTest {
             val controller = object : RasterLayerController<String>(manager, renderer) {}
             controller.add(
                 listOf(
-                    RasterLayerState(source = RasterLayerSource.UrlTemplate("https://example.com/a/{z}/{x}/{y}.png"), id = "r1"),
-                    RasterLayerState(source = RasterLayerSource.UrlTemplate("https://example.com/b/{z}/{x}/{y}.png"), id = "r2"),
+                    RasterLayerState(
+                        source = RasterLayerSource.UrlTemplate("https://example.com/a/{z}/{x}/{y}.png"),
+                        id = "r1",
+                    ),
+                    RasterLayerState(
+                        source = RasterLayerSource.UrlTemplate("https://example.com/b/{z}/{x}/{y}.png"),
+                        id = "r2",
+                    ),
                 ),
             )
             assertEquals(listOf("r1", "r2"), renderer.drawn.ids)
@@ -269,7 +305,10 @@ class OverlayClearOrderTest {
         override val holder: MapViewHolderInterface<*, *>
             get() = throw UnsupportedOperationException("not used")
 
-        override suspend fun onAdd(data: List<MarkerOverlayRendererInterface.AddParamsInterface>) = data.map { it.state.id }
+        override suspend fun onAdd(data: List<MarkerOverlayRendererInterface.AddParamsInterface>) =
+            data.map {
+                it.state.id
+            }
 
         override suspend fun onChange(data: List<MarkerOverlayRendererInterface.ChangeParamsInterface<String>>) =
             data.map { it.current.state.id }
@@ -290,7 +329,14 @@ class OverlayClearOrderTest {
             // add() は既定アイコン（Android の Bitmap）を焼くので素の JVM では呼べない。
             // 描かれた状態は manager へ直接登録して作る。
             listOf("m1", "m2").forEach { id ->
-                manager.registerEntity(MarkerEntity(marker = id, state = MarkerState(position = a, id = id), isRendered = true))
+                manager
+                    .registerEntity(
+                        MarkerEntity(
+                            marker = id,
+                            state = MarkerState(position = a, id = id),
+                            isRendered = true,
+                        ),
+                    )
             }
             renderer.onPostProcess()
             assertEquals(listOf("m1", "m2"), renderer.drawn.ids)

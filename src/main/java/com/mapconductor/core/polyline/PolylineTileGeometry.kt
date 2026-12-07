@@ -206,9 +206,19 @@ internal object PolylineTilePainter : ShapeTileRenderer.Painter<TilePolyline> {
         when (shape) {
             is PolylineTileShape.Dot -> {
                 val radius = max(item.strokeWidth * r, 1f) / 2f
-                scene.addLineDot(((shape.x - originX) * r).toFloat(), ((shape.y - originY) * r).toFloat(), radius, item.color)
+                scene
+                    .addLineDot(
+                        ((shape.x - originX) * r).toFloat(),
+                        ((shape.y - originY) * r).toFloat(),
+                        radius,
+                        item.color,
+                    )
             }
-            is PolylineTileShape.Path -> scene.addLine(toTilePixels(shape.points, originX, originY, r), item.color, item.strokeWidth * r)
+            is PolylineTileShape.Path ->
+                scene.addLine(
+                    toTilePixels(shape.points, originX, originY, r), item.color,
+                    item.strokeWidth * r,
+                )
             else -> return false
         }
         return true

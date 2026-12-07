@@ -48,7 +48,9 @@ internal class GlShapeScene(
     class NeedsBatches : RuntimeException(null, null, false, false)
 
     /** A growable float array. */
-    class Floats(capacity: Int = 1024) {
+    class Floats(
+        capacity: Int = 1024,
+    ) {
         var data = FloatArray(capacity)
             private set
         var size = 0
@@ -306,6 +308,7 @@ internal class GlShapeScene(
         /** Premultiplied RGBA bytes of an ARGB colour, `r` in the lowest byte. */
         fun packColor(argb: Int): Int {
             val a = argb ushr 24
+
             fun channel(shift: Int) = (((argb shr shift) and 0xFF) * a + 127) / 255
             return channel(16) or (channel(8) shl 8) or (channel(0) shl 16) or (a shl 24)
         }

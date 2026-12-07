@@ -29,8 +29,13 @@ class PartialPaddingsTest {
     @Test
     fun unsetSidesCopyFromCurrent() {
         val resolved =
-            MapCameraPosition(position = tokyo, zoom = 12.0, bearing = 0.0, tilt = 0.0, paddings = MapPaddings(top = 300.0))
-                .resolvedOnto(current)
+            MapCameraPosition(
+                position = tokyo,
+                zoom = 12.0,
+                bearing = 0.0,
+                tilt = 0.0,
+                paddings = MapPaddings(top = 300.0),
+            ).resolvedOnto(current)
         assertEquals(listOf(300.0, 20.0, 30.0, 40.0), resolved.paddings.sides())
         assertTrue((resolved.paddings as MapPaddings).isFullySpecified)
     }
@@ -70,16 +75,31 @@ class PartialPaddingsTest {
     @Test
     fun nullCurrentPaddingsFillWithZero() {
         val noPaddings = MapCameraPosition(position = tokyo, paddings = null)
-        val resolved = MapCameraPosition(position = tokyo, paddings = MapPaddings(bottom = 50.0)).resolvedOnto(noPaddings)
+        val resolved =
+            MapCameraPosition(position = tokyo, paddings = MapPaddings(bottom = 50.0))
+                .resolvedOnto(noPaddings)
         assertEquals(listOf(0.0, 0.0, 50.0, 0.0), resolved.paddings.sides())
     }
 
     @Test
     fun fastPathNeedsAllSides() {
         val full =
-            MapCameraPosition(position = tokyo, zoom = 1.0, bearing = 0.0, tilt = 0.0, paddings = MapPaddings(1.0, 2.0, 3.0, 4.0))
+            MapCameraPosition(
+                position = tokyo,
+                zoom = 1.0,
+                bearing = 0.0,
+                tilt = 0.0,
+                paddings = MapPaddings(1.0, 2.0, 3.0, 4.0),
+            )
         assertSame(full, full.resolvedOnto(current))
-        val partial = MapCameraPosition(position = tokyo, zoom = 1.0, bearing = 0.0, tilt = 0.0, paddings = MapPaddings(top = 1.0))
+        val partial =
+            MapCameraPosition(
+                position = tokyo,
+                zoom = 1.0,
+                bearing = 0.0,
+                tilt = 0.0,
+                paddings = MapPaddings(top = 1.0),
+            )
         assertNotSame(partial, partial.resolvedOnto(current))
     }
 

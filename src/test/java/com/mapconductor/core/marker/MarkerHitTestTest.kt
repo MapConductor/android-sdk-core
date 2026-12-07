@@ -148,13 +148,16 @@ class MarkerHitTestPickTest {
     @Test
     fun searchBoundsWorksWithAProjectionRoundedToWholePixels() {
         val worldPx = 512.0 * Math.pow(2.0, 9.0) // zoom 9
+
         fun project(p: com.mapconductor.core.features.GeoPointInterface): Offset {
             val x = (p.longitude + 180.0) / 360.0 * worldPx
             val s = Math.sin(Math.toRadians(p.latitude))
             val y = (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * worldPx
             return Offset(Math.round(x).toFloat(), Math.round(y).toFloat())
         }
-        val tap = com.mapconductor.core.features.GeoPoint(21.31, -157.86)
+        val tap =
+            com.mapconductor.core.features
+                .GeoPoint(21.31, -157.86)
         val bounds = MarkerHitPick.searchBounds(tap, project(tap), ::project, density = 2.0)
         assertTrue("bounds were not made", bounds != null)
         // 256 dp at density 2 is 512 px; at zoom 9 (728 px a degree) that is about 0.70° each way.

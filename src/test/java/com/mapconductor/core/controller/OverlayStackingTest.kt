@@ -94,7 +94,8 @@ class OverlayStackingTest {
     @Test
     fun `追加の順によらず同じ並びになる`() {
         val kinds = OverlayStacking.BOTTOM_TO_TOP
-        listOf(kinds, kinds.reversed(), listOf(kinds[3], kinds[0], kinds[5], kinds[1], kinds[4], kinds[2])).forEach { order ->
+        val shuffled = listOf(kinds[3], kinds[0], kinds[5], kinds[1], kinds[4], kinds[2])
+        listOf(kinds, kinds.reversed(), shuffled).forEach { order ->
             val layers = mutableListOf<L>()
             order.forEach { kind ->
                 val key = k(kind)

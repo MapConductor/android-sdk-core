@@ -98,18 +98,50 @@ class OverlayCollector<T : ComponentState>(
     override val flow = MutableStateFlow<MutableMap<String, T>>(mutableMapOf())
 
     /**
-     * Who is currently reporting mutations, kept here rather than read back out
-     * of [flow].
+     * Direct adds waiting for their debounced membership publication.
      *
      * Membership reaches [flow] through a debounce, so a state added and
      * removed inside the same window is not in the map when the removal
-     * arrives — clearing by id there found nothing and left it reporting for
-     * the rest of the collector's life.
+     * arrives; it is found here instead. Together with [published] this is
+     * every state this collector listens to, without a second map of the whole
+     * collection (with 720k circles that map alone was 28 MB).
      */
-    private val listening = ConcurrentHashMap<String, T>()
+    private val pendingAdds = ConcurrentHashMap<String, T>()
 
-    /** Only direct adds waiting for their debounced membership publication. */
-    private val pendingAdds = ConcurrentHashMap.newKeySet<String>()
+    /** The membership [listenToWrittenStates] last listened to. */
+    @Volatile private var published: Map<String, T> = emptyMap()
+
+    /**
+     * What this collector listens through, replaced at every
+     * [listenToWrittenStates] pass. A state's listener says whether it reports
+     * here (a [PassToken] of this collector) and whether this pass has seen it
+     * (the current one): telling which states left a bulk list takes one read
+     * per state, not a lookup of each id in the other map.
+     */
+    @Volatile private var token = PassToken(this)
+
+    @InternalMapConductorApi
+    private class PassToken(
+        val collector: OverlayCollector<*>,
+    ) : StateMutationListener {
+        override fun onMutated(state: ComponentState) = collector.onMutated(state, this)
+    }
+
+    /** Each state of [states] with its id, walking an [OverlayStateList]'s list rather than its index. */
+    private inline fun forEachState(
+        states: Map<String, T>,
+        action: (id: String, state: T) -> Unit,
+    ) {
+        if (states is OverlayStateList<*>) {
+            @Suppress("UNCHECKED_CAST")
+            (states as OverlayStateList<T>).forEachState { action(it.id, it) }
+        } else {
+            for ((id, state) in states) action(id, state)
+        }
+    }
+
+    private fun tokenOf(state: T): PassToken? =
+        (state.mutations.currentListener as? PassToken)?.takeIf { it.collector === this }
 
     init {
         scope.launch {
@@ -144,45 +176,74 @@ class OverlayCollector<T : ComponentState>(
     }
 
     private fun listenToWrittenStates(states: Map<String, T>) {
-        for ((id, state) in states) {
-            if (listening[id] !== state) {
-                listen(state)
+        val previous = published
+        published = states
+        val pass = PassToken(this)
+        token = pass
+        val anyPending = pendingAdds.isNotEmpty()
+        forEachState(states) { id, state ->
+            if (anyPending) {
+                val pending = pendingAdds.remove(id)
+                if (pending !== null && pending !== state) stop(pending)
             }
-            pendingAdds.remove(id)
+            // Already reporting here: whatever held its id before was stopped
+            // when it started. Most of a bulk list is, from the last pass.
+            if (tokenOf(state) == null) {
+                val old = previous[id]
+                if (old !== null && old !== state) stop(old)
+            }
+            state.mutations.listen(pass, state)
         }
+        // What the last pass listened to and this one did not see has left.
         // Only stop what this path started: a state added through [add] may not
         // have reached [flow] yet (membership is debounced).
-        // The listener map already identifies every registered state. Keep a
-        // small exception set for pending direct adds rather than duplicating
-        // the IDs of an entire bulk collection in another concurrent hash set.
-        for (id in listening.keys) {
-            if (id !in states && id !in pendingAdds) {
-                unlisten(id)
+        val stillPending = pendingAdds.isNotEmpty()
+        forEachState(previous) { id, state ->
+            val heard = tokenOf(state)
+            if (heard != null && heard !== pass && (!stillPending || pendingAdds[id] !== state)) {
+                state.mutations.stopListening(heard)
             }
         }
     }
 
     override suspend fun add(state: T) {
-        pendingAdds.add(state.id)
+        val previous = pendingAdds.put(state.id, state) ?: published[state.id]
+        if (previous !== null && previous !== state) stop(previous)
         listen(state)
         addSharedFlow.emit(state)
     }
 
     override fun remove(id: String) {
-        pendingAdds.remove(id)
-        unlisten(id)
+        pendingAdds.remove(id)?.let(::stop)
+        published[id]?.let(::stop)
         removeSharedFlow.tryEmit(id)
     }
 
-
     private fun listen(state: T) {
-        val previous = listening.put(state.id, state)
-        if (previous !== null && previous !== state) previous.mutations.listen(null)
-        state.mutations.listen { mutated?.trySend(state) }
+        state.mutations.listen(token, state)
     }
 
-    private fun unlisten(id: String) {
-        listening.remove(id)?.mutations?.listen(null)
+    private fun stop(state: T) {
+        tokenOf(state)?.let { state.mutations.stopListening(it) }
+    }
+
+    /**
+     * A write to a state this collector listens to. Delivered only while the
+     * state is still a member (published, or added and waiting to be): a
+     * state left listening by a membership change this collector never saw
+     * (a [flow] value replaced before it was collected) is dropped here.
+     */
+    private fun onMutated(
+        state: ComponentState,
+        via: PassToken,
+    ) {
+        val channel = mutated ?: return
+        val id = state.id
+        // Heard through the latest pass's token: the latest published membership
+        // has it. Otherwise look it up (pending adds, a newer flow value).
+        if (via !== token && pendingAdds[id] !== state && flow.value[id] !== state && published[id] !== state) return
+        @Suppress("UNCHECKED_CAST")
+        channel.trySend(state as T)
     }
 
     override fun setUpdateHandler(handler: (suspend (T) -> Unit)?) {
@@ -199,8 +260,8 @@ class OverlayCollector<T : ComponentState>(
     override fun replaceAll(states: List<T>) {
         val next = copyOverlayStates<T>(emptyMap())
         for (state in states) next[state.id] = state
-        for (id in listening.keys.toList()) {
-            if (next[id] !== listening[id]) unlisten(id)
+        for (map in listOf(published, flow.value, pendingAdds)) {
+            for ((id, state) in map) if (next[id] !== state) stop(state)
         }
         for (state in next.values) listen(state)
         flow.value = next

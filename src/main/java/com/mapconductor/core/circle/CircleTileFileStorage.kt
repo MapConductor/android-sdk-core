@@ -91,6 +91,18 @@ internal class CircleTileFileStorage private constructor(
         }
     }
 
+    override fun forEachItem(
+        indices: IntArray,
+        checkCancelled: () -> Unit,
+        action: (k: Int, item: TileCircle?) -> Unit,
+    ) {
+        forEachRecord(indices, checkCancelled) { k, bytes, offset, override ->
+            action(k, if (bytes == null) override else decode(bytes, offset))
+        }
+        // forEachRecord skips indices outside the storage; report them as empty.
+        for (k in indices.indices) if (indices[k] !in 0 until size) action(k, null)
+    }
+
     /** What [forEachRecord] calls per circle; primitive arguments, so nothing is boxed per call. */
     internal fun interface RecordAction {
         /** [bytes] at [offset] is the record, or [bytes] is null and [override] the circle. */
@@ -127,12 +139,14 @@ internal class CircleTileFileStorage private constructor(
         }
         val changed = HashMap(overrides)
         var compact = false
-        for ((index, item) in updates) if (index in 0 until size) {
-            if (index !in changed && changed.size == MAX_OVERRIDES) {
-                compact = true
-                break
+        for ((index, item) in updates) {
+            if (index in 0 until size) {
+                if (index !in changed && changed.size == MAX_OVERRIDES) {
+                    compact = true
+                    break
+                }
+                changed[index] = item
             }
-            changed[index] = item
         }
         if (!compact) return CircleTileFileStorage(file, size, widest, order, changed)
         // Compact by streaming, never by materialising every decoded circle.
@@ -206,18 +220,19 @@ internal class CircleTileFileStorage private constructor(
         private fun blockBytes(block: Int): ByteBuffer {
             val bytes =
                 blocks[block] ?: run {
-                    val buffer = if (blocks.size < MAX_BLOCKS) {
-                        allocatedReadBuffers++
-                        ByteBuffer.allocate(BLOCK_BYTES).order(ByteOrder.LITTLE_ENDIAN)
-                    } else {
-                        // Reuse the eldest block's bytes. Allocating another
-                        // 40 KiB array at every miss churns Android's large-object heap.
-                        val iterator = blocks.entries.iterator()
-                        val reusable = iterator.next().value
-                        iterator.remove()
-                        reusable.clear()
-                        reusable
-                    }
+                    val buffer =
+                        if (blocks.size < MAX_BLOCKS) {
+                            allocatedReadBuffers++
+                            ByteBuffer.allocate(BLOCK_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+                        } else {
+                            // Reuse the eldest block's bytes. Allocating another
+                            // 40 KiB array at every miss churns Android's large-object heap.
+                            val iterator = blocks.entries.iterator()
+                            val reusable = iterator.next().value
+                            iterator.remove()
+                            reusable.clear()
+                            reusable
+                        }
                     val start = HEADER_BYTES + block.toLong() * BLOCK_BYTES
                     val count = minOf(BLOCK_BYTES.toLong(), channel.size() - start).toInt()
                     if (count < RECORD_BYTES) throw EOFException("Truncated circle cache")

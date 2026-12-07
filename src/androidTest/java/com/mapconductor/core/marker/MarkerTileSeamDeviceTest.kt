@@ -146,7 +146,10 @@ class MarkerTileSeamDeviceTest {
                     if (worst > 16) {
                         bad += 1
                         Log
-                            .i(TAG, "SEAM broken(vertical) z=$z x=${centerX + dx}/${centerX + dx + 1} y=${centerY + dy} worstRun=$worst")
+                            .i(
+                                TAG,
+                                "SEAM broken(vertical) z=$z x=${centerX + dx}/${centerX + dx + 1} y=${centerY + dy} worstRun=$worst",
+                            )
                     }
                     worst = 0
                     run = 0
@@ -163,7 +166,10 @@ class MarkerTileSeamDeviceTest {
                     if (worst > 16) {
                         bad += 1
                         Log
-                            .i(TAG, "SEAM broken(horizontal) z=$z x=${centerX + dx} y=${centerY + dy}/${centerY + dy + 1} worstRun=$worst")
+                            .i(
+                                TAG,
+                                "SEAM broken(horizontal) z=$z x=${centerX + dx} y=${centerY + dy}/${centerY + dy + 1} worstRun=$worst",
+                            )
                     }
                 }
             }

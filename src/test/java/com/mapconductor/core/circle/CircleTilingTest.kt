@@ -64,7 +64,9 @@ class CircleTilingTest {
         var notifications = 0
         state.mutations.listen { notifications++ }
         val before = state.radiusMeters
-        val snapshot = androidx.compose.runtime.snapshots.Snapshot.takeMutableSnapshot()
+        val snapshot =
+            androidx.compose.runtime.snapshots.Snapshot
+                .takeMutableSnapshot()
         try {
             snapshot.enter {
                 state.radiusMeters = before + 1
@@ -78,7 +80,9 @@ class CircleTilingTest {
             assertEquals(2, notifications)
             state.extra = 42L
             assertEquals(2, notifications)
-        } finally { snapshot.dispose() }
+        } finally {
+            snapshot.dispose()
+        }
     }
 
     @Test
@@ -98,7 +102,6 @@ class CircleTilingTest {
         assertTrue(first.changeMask(state) and 64 != 0)
         assertTrue(second.changeMask(state) and 64 != 0)
     }
-
 
     @Test
     fun `半径 0 以下・非有限はタイルにしない`() {
@@ -124,7 +127,8 @@ class CircleTilingTest {
         assertTrue(CircleTileSet.canTile(circle(center = GeoPoint.fromLatLong(0.0, 190.0), radius = 2_000.0)))
         // 局所平面（geodesic = false）でも同じ
         assertFalse(
-            CircleTileSet.canTile(circle(center = GeoPoint.fromLatLong(0.0, 179.99), radius = 2_000.0, geodesic = false)),
+            CircleTileSet
+                .canTile(circle(center = GeoPoint.fromLatLong(0.0, 179.99), radius = 2_000.0, geodesic = false)),
         )
     }
 

@@ -20,13 +20,13 @@ import com.mapconductor.core.polygon.PolygonOverlayRendererInterface.ChangeParam
 import com.mapconductor.core.polygon.PolygonState
 import com.mapconductor.core.polygon.PolygonTiler
 import com.mapconductor.core.polygon.PolygonTilingOptions
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 
 /**
  * `onAdded` on the tile path: the real core PolygonController with a real
@@ -44,7 +44,10 @@ class OverlayOnAddedDeviceTest {
                 "native-${it.state.id}"
             }
 
-        override suspend fun onChange(data: List<ChangeParamsInterface<String>>): List<String?> = data.map { it.prev.polygon }
+        override suspend fun onChange(data: List<ChangeParamsInterface<String>>): List<String?> =
+            data.map {
+                it.prev.polygon
+            }
 
         override suspend fun onRemove(data: List<PolygonEntityInterface<String>>) {
             data.forEach { events += "remove:${it.state.id}" }

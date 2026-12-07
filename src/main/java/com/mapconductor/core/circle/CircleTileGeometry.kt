@@ -125,19 +125,31 @@ internal class TileCircle(
     val strokeWidth: Float,
 ) {
     fun matches(state: CircleState): Boolean =
-        latitude == state.center.latitude && longitude == normalizeLng(state.center.longitude) &&
-            radiusMeters == state.radiusMeters && geodesic == state.geodesic &&
-            fill == state.fillColor.toArgb() && stroke == state.strokeColor.toArgb() &&
+        latitude == state.center.latitude &&
+            longitude == normalizeLng(state.center.longitude) &&
+            radiusMeters == state.radiusMeters &&
+            geodesic == state.geodesic &&
+            fill == state.fillColor.toArgb() &&
+            stroke == state.strokeColor.toArgb() &&
             strokeWidth == state.strokeWidth.value
 
     // The spherical 128-gon is independent of zoom. Keep it once per immutable
     // circle rather than repeating trig and projection at every new zoom.
     val mercatorRing: DoubleArray
-        get() = synchronized(ringCache) {
-            ringCache[this] ?: toMercatorRing(circleToRing(GeoPoint.fromLatLong(latitude, longitude), radiusMeters, geodesic, DEFAULT_CIRCLE_SEGMENTS)).also {
-                ringCache[this] = it
+        get() =
+            synchronized(ringCache) {
+                ringCache[this]
+                    ?: toMercatorRing(
+                        circleToRing(
+                            GeoPoint.fromLatLong(latitude, longitude),
+                            radiusMeters,
+                            geodesic,
+                            DEFAULT_CIRCLE_SEGMENTS,
+                        ),
+                    ).also {
+                        ringCache[this] = it
+                    }
             }
-        }
 
     val fillVisible: Boolean get() = isVisibleColor(fill)
     val strokeVisible: Boolean get() = strokeWidth > 0f && isVisibleColor(stroke)
@@ -145,9 +157,12 @@ internal class TileCircle(
     @InternalMapConductorApi
     companion object {
         // Nationwide circles must not retain a 128-vertex ring per station.
-        private val ringCache = object : LinkedHashMap<TileCircle, DoubleArray>(4096, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<TileCircle, DoubleArray>?): Boolean = size > 4096
-        }
+        private val ringCache =
+            object : LinkedHashMap<TileCircle, DoubleArray>(4096, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<TileCircle, DoubleArray>?): Boolean =
+                    size > 4096
+            }
+
         /** Null when the circle cannot be drawn in a tile (see [CircleTileSet.canTile]). */
         fun from(state: CircleState): TileCircle? {
             if (!CircleTileSet.canTile(state)) return null
@@ -239,8 +254,16 @@ internal fun effectiveZIndex(state: CircleState): Int = state.zIndex ?: calculat
 internal object CircleTilePainter : ShapeTileRenderer.Painter<TileCircle> {
     override val cacheSimplifiedShapes: Boolean get() = false
     override val thinSubpixelOverlaps: Boolean get() = true
+
     override fun isVisible(item: TileCircle): Boolean = item.fillVisible || item.strokeVisible
-    override fun subpixelSlot(item: TileCircle, scale: Double, originX: Double, originY: Double, tileSize: Int): Int {
+
+    override fun subpixelSlot(
+        item: TileCircle,
+        scale: Double,
+        originX: Double,
+        originY: Double,
+        tileSize: Int,
+    ): Int {
         val radius = max(item.halfWidth, max(item.y - item.northY, item.southY - item.y)) * scale
         if (radius >= CIRCLE_DOT_RADIUS_PX) return -2
         val x = floor(item.x * scale) - originX
@@ -347,7 +370,14 @@ internal object CircleTilePainter : ShapeTileRenderer.Painter<TileCircle> {
         checkCancelled: () -> Unit,
     ): Boolean {
         if (storage !is CircleTileFileStorage) return false
-        fun slotOf(x: Double, y: Double, half: Double, north: Double, south: Double): Int {
+
+        fun slotOf(
+            x: Double,
+            y: Double,
+            half: Double,
+            north: Double,
+            south: Double,
+        ): Int {
             val radius = max(half, max(y - north, south - y)) * scale
             if (radius >= CIRCLE_DOT_RADIUS_PX) return -2
             val px = floor(x * scale) - originX
@@ -371,7 +401,14 @@ internal object CircleTilePainter : ShapeTileRenderer.Painter<TileCircle> {
             val stroke = bytes.getInt(p + 68)
             val strokeWidth = bytes.getFloat(p + 72)
             if (!isVisibleColor(fill) && !(strokeWidth > 0f && isVisibleColor(stroke))) return@forEachRecord
-            val slot = slotOf(bytes.getDouble(p + 24), bytes.getDouble(p + 32), bytes.getDouble(p + 40), bytes.getDouble(p + 48), bytes.getDouble(p + 56))
+            val slot =
+                slotOf(
+                    bytes.getDouble(p + 24), bytes.getDouble(p + 32), bytes.getDouble(p + 40),
+                    bytes.getDouble(
+                        p + 48,
+                    ),
+                    bytes.getDouble(p + 56),
+                )
             if (slot >= 0 && index + 1 > lastDot[slot]) lastDot[slot] = index + 1
         }
         // Gathered, then added in draw order (k): the calls come in storage order.
