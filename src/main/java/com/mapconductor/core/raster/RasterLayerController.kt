@@ -161,8 +161,11 @@ abstract class RasterLayerController<ActualLayer : Any>(
      *
      * This is useful for internal layers (e.g. marker tiling) that want to manage a raster layer
      * independently from the app's RasterLayers composition.
+     *
+     * Open so a provider can register what the layer needs before it goes on
+     * the map (request headers on MapLibre / Mappls), as it does in [add].
      */
-    suspend fun upsert(state: RasterLayerState) {
+    open suspend fun upsert(state: RasterLayerState) {
         withContext(renderer.coroutine.coroutineContext) {
             semaphore.withPermit {
                 upsertedIds.add(state.id)
@@ -219,7 +222,7 @@ abstract class RasterLayerController<ActualLayer : Any>(
     /**
      * Removes a single layer by id without clearing other layers.
      */
-    suspend fun removeById(id: String) {
+    open suspend fun removeById(id: String) {
         withContext(renderer.coroutine.coroutineContext) {
             semaphore.withPermit {
                 upsertedIds.remove(id)
