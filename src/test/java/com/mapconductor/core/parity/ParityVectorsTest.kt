@@ -63,7 +63,8 @@ class ParityVectorsTest {
                 }
                 val run = adapters[fn]
                 if (run == null) {
-                    failures += "$name: $fn is ok on $platform in the parity manifest, but this runner has no adapter for it"
+                    failures +=
+                        "$name: $fn is ok on $platform in the parity manifest, but this runner has no adapter for it"
                     continue
                 }
                 ran++
