@@ -20,15 +20,18 @@ import java.io.File
  * The same JSON is run by ios-sdk-core, js-sdk-core and flatter-sdk-core; a
  * case that passes here and fails there (or the reverse) is a drift.
  *
- * The vectors live in the parity submodule of the umbrella repository
- * (android-sdk/parity, next to this module). From a lone checkout there are
- * none and the test is skipped; the system property `parity.vectors` points
- * elsewhere.
+ * The vectors and the manifest live in the parity submodule of the umbrella
+ * repository (android-sdk/parity, next to this module). From a lone checkout
+ * there are none and the test is skipped; the system property `parity.dir`
+ * points elsewhere.
+ *
+ * Which cases run is the manifest's call, not this file's: a case whose unit
+ * is `pending` for android, or `"behaviour": "pending"`, is skipped and
+ * reported; every other case must pass, and one without an adapter fails.
  */
 @Suppress("UNCHECKED_CAST")
 class ParityVectorsTest {
-    /** Functions the manifest still marks `pending` for android. Remove a name when it lands. */
-    private val pending = emptySet<String>()
+    private val platform = "android"
 
     private val adapters: Map<String, (Map<String, Any?>) -> Any?> =
         mapOf(
@@ -40,8 +43,11 @@ class ParityVectorsTest {
 
     @Test
     fun vectors() {
-        val dir = File(System.getProperty("parity.vectors") ?: "../parity/vectors")
-        assumeTrue("no parity vectors at ${dir.absolutePath}", dir.isDirectory)
+        val parity = File(System.getProperty("parity.dir") ?: "../parity")
+        val dir = File(parity, "vectors")
+        assumeTrue("no parity at ${parity.absolutePath}", dir.isDirectory)
+        val pending = pendingUnits(File(parity, "manifest"))
+        val skippedNames = mutableListOf<String>()
         val failures = mutableListOf<String>()
         var ran = 0
         var skipped = 0
@@ -50,9 +56,15 @@ class ParityVectorsTest {
             for (case in cases) {
                 val name = "${file.name}: ${case["id"]}"
                 val fn = case["fn"] as String
+                pending[fn]?.let { why ->
+                    skipped++
+                    skippedNames += "$name ($fn $why)"
+                    continue
+                }
                 val run = adapters[fn]
                 if (run == null) {
-                    if (fn in pending) skipped++ else failures += "$name: no adapter for $fn (add one, or list it as pending)"
+                    failures +=
+                        "$name: $fn is ok on $platform in the parity manifest, but this runner has no adapter for it"
                     continue
                 }
                 ran++
@@ -61,8 +73,27 @@ class ParityVectorsTest {
             }
         }
         println("parity vectors: $ran ran, $skipped pending, ${failures.size} failed")
+        skippedNames.forEach { println("  skipped: $it") }
         if (failures.isNotEmpty()) fail(failures.joinToString("\n"))
         assertEquals(true, ran > 0)
+    }
+
+    /** unit name -> why its cases are skipped on this platform (absent: they must pass). */
+    private fun pendingUnits(dir: File): Map<String, String> {
+        val pending = mutableMapOf<String, String>()
+        for (file in dir.listFiles { f -> f.name.endsWith(".json") }.orEmpty()) {
+            val units = (ParityJson.parse(file.readText()) as Map<String, Any?>)["units"] as List<Map<String, Any?>>
+            for (unit in units) {
+                val entry = unit[platform] as Map<String, Any?>? ?: continue
+                val name = unit["name"] as String
+                if (entry["status"] == "pending") {
+                    pending[name] = "pending on $platform: ${entry["note"] ?: ""}"
+                } else if (entry["behaviour"] == "pending") {
+                    pending[name] = "behaviour pending on $platform: ${entry["behaviourNote"] ?: ""}"
+                }
+            }
+        }
+        return pending
     }
 
     private fun point(v: Any?): GeoPoint {

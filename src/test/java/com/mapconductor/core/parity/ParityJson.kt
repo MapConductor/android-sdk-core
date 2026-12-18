@@ -6,9 +6,17 @@ package com.mapconductor.core.parity
  * Objects become Map<String, Any?>, arrays List<Any?>, numbers Double.
  */
 internal object ParityJson {
-    fun parse(text: String): Any? = Reader(text).run { value().also { skipWs(); require(i == s.length) { "trailing input at $i" } } }
+    fun parse(text: String): Any? =
+        Reader(text).run {
+            value().also {
+                skipWs()
+                require(i == s.length) { "trailing input at $i" }
+            }
+        }
 
-    private class Reader(val s: String) {
+    private class Reader(
+        val s: String,
+    ) {
         var i = 0
 
         fun skipWs() {
@@ -28,7 +36,10 @@ internal object ParityJson {
             }
         }
 
-        fun literal(word: String, v: Any?): Any? {
+        fun literal(
+            word: String,
+            v: Any?,
+        ): Any? {
             require(s.startsWith(word, i)) { "bad literal at $i" }
             i += word.length
             return v
