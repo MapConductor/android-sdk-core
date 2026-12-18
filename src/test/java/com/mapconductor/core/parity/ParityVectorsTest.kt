@@ -1,10 +1,13 @@
 package com.mapconductor.core.parity
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import com.mapconductor.core.AddProgressTracker
 import com.mapconductor.core.ComponentState
 import com.mapconductor.core.StateMutationSignal
 import com.mapconductor.core.features.GeoPoint
 import com.mapconductor.core.features.GeoRectBounds
+import com.mapconductor.core.info.infoBubbleOffset
 import com.mapconductor.core.map.AttributionRule
 import com.mapconductor.core.map.MapCameraPosition
 import com.mapconductor.core.map.VisibleRegion
@@ -48,6 +51,16 @@ class ParityVectorsTest {
                 resolveMapAttributions(rules(i["designRules"]), rasterLayers(i["rasterLayers"]), camera(i["camera"]))
             },
             "AddProgressTracker" to ::addProgress,
+            "infoBubbleOffset" to { i ->
+                infoBubbleOffset(
+                    position = offset(i["position"]),
+                    iconSize = size(i["iconSize"]),
+                    iconAnchor = offset(i["iconAnchor"]),
+                    infoAnchor = offset(i["infoAnchor"]),
+                    tailOffset = offset(i["tailOffset"]),
+                    bubbleSize = size(i["bubbleSize"]),
+                ).let { mapOf("x" to it.x.toDouble(), "y" to it.y.toDouble()) }
+            },
         )
 
     @Test
@@ -103,6 +116,16 @@ class ParityVectorsTest {
             }
         }
         return pending
+    }
+
+    private fun offset(v: Any?): Offset {
+        val m = v as Map<String, Any?>
+        return Offset((m["x"] as Double).toFloat(), (m["y"] as Double).toFloat())
+    }
+
+    private fun size(v: Any?): Size {
+        val m = v as Map<String, Any?>
+        return Size((m["width"] as Double).toFloat(), (m["height"] as Double).toFloat())
     }
 
     private fun point(v: Any?): GeoPoint {
