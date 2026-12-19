@@ -1,9 +1,12 @@
 package com.mapconductor.core.parity
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import com.mapconductor.core.AddProgressTracker
 import com.mapconductor.core.ComponentState
+import com.mapconductor.core.OwnedOverlays
 import com.mapconductor.core.StateMutationSignal
 import com.mapconductor.core.features.GeoPoint
 import com.mapconductor.core.features.GeoRectBounds
@@ -51,6 +54,7 @@ class ParityVectorsTest {
                 resolveMapAttributions(rules(i["designRules"]), rasterLayers(i["rasterLayers"]), camera(i["camera"]))
             },
             "AddProgressTracker" to ::addProgress,
+            "OwnedOverlays" to ::ownedOverlays,
             "infoBubbleOffset" to { i ->
                 infoBubbleOffset(
                     position = offset(i["position"]),
@@ -222,5 +226,52 @@ class ParityVectorsTest {
         }
         tracker.dispose()
         return calls
+    }
+
+    /** A vector state: [value] stands for every property a syncXxxState copies. */
+    private class VectorOverlay(
+        override val id: String,
+        val ref: String,
+        value: Double,
+    ) : ComponentState {
+        override val mutations = StateMutationSignal()
+        var value: Double by mutations.notifying(value)
+    }
+
+    /**
+     * The vector's lists through OwnedOverlays into a map standing for the
+     * collector, as the bulk composables hand them over (removed ids out, the
+     * resulting list in), with [others] there from other overlays.
+     */
+    private fun ownedOverlays(input: Map<String, Any?>): List<Map<String, Any?>> {
+        val objects = mutableMapOf<String, VectorOverlay>()
+
+        fun obj(s: Map<String, Any?>) =
+            objects.getOrPut(s["ref"] as String) {
+                VectorOverlay(s["id"] as String, s["ref"] as String, s["value"] as Double)
+            }
+        val held = sortedMapOf<String, VectorOverlay>()
+        for (s in input["others"] as List<Map<String, Any?>>? ?: emptyList()) obj(s).let { held[it.id] = it }
+        val owned = OwnedOverlays<VectorOverlay> { target, source -> target.value = source.value }
+        return (input["steps"] as List<Map<String, Any?>>).map { step ->
+            val added: List<String>
+            val removedIds: List<String>
+            if (step["clear"] == true) {
+                removedIds = owned.clear().sorted()
+                removedIds.forEach(held::remove)
+                added = emptyList()
+            } else {
+                val change = owned.set((step["set"] as List<Map<String, Any?>>).map(::obj))
+                change.removedIds.forEach(held::remove)
+                change.states.forEach { held[it.id] = it }
+                added = change.added.map { it.ref }
+                removedIds = change.removedIds.sorted()
+            }
+            mapOf(
+                "added" to added,
+                "removedIds" to removedIds,
+                "holds" to held.mapValues { (_, s) -> mapOf("ref" to s.ref, "value" to s.value) },
+            )
+        }
     }
 }

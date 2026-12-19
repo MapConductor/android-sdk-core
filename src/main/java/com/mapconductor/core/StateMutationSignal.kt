@@ -65,8 +65,28 @@ class StateMutationSignal {
         }
     }
 
+    /** Writes made inside [silently] are not reported. */
+    @Volatile
+    private var muted = false
+
+    /**
+     * Runs [block] without reporting its writes. For a caller that hands the
+     * written states over itself right after (`OwnedOverlays`, copying a
+     * list's values into the objects already on the map): the renderer then
+     * compares each state with what it drew, instead of hearing each write.
+     */
+    internal fun <R> silently(block: () -> R): R {
+        muted = true
+        try {
+            return block()
+        } finally {
+            muted = false
+        }
+    }
+
     /** Reports a write. Called from whatever thread performed it. */
     fun notifyMutated() {
+        if (muted) return
         when (val current = listener) {
             null -> Unit
             is StateMutationListener -> source?.let(current::onMutated)
