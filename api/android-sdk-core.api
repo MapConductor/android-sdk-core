@@ -862,6 +862,15 @@ final class com.mapconductor.core.groundimage.GroundImageTileProvider$WebMercato
   public final double lonToPixelX(double, double);
   public final double latToPixelY(double, double);
 }
+public final class com.mapconductor.core.info.InfoBubbleEntry {
+  public com.mapconductor.core.info.InfoBubbleEntry(java.lang.String, kotlin.jvm.functions.Function0, com.mapconductor.core.marker.MarkerIconInterface, long, java.lang.Object, int, kotlin.jvm.internal.DefaultConstructorMarker);
+  public final java.lang.String getId();
+  public final kotlin.jvm.functions.Function0<com.mapconductor.core.features.GeoPointInterface> getPositionProvider();
+  public final com.mapconductor.core.marker.MarkerIconInterface getIcon();
+  public final long getTailOffset-F1C5BW0();
+  public final java.lang.Object getContent();
+  public com.mapconductor.core.info.InfoBubbleEntry(java.lang.String, kotlin.jvm.functions.Function0, com.mapconductor.core.marker.MarkerIconInterface, long, java.lang.Object, kotlin.jvm.internal.DefaultConstructorMarker);
+}
 public final class com.mapconductor.core.map.ApplyStyleMutationsKt {
   public static final java.util.List<com.mapconductor.core.map.StyleMutation> applyStyleMutations(com.mapconductor.core.map.StyleMutationTarget, java.util.List<? extends com.mapconductor.core.map.StyleMutation>);
 }
@@ -1257,6 +1266,20 @@ public final class com.mapconductor.core.map.MapViewHolderInterface$DefaultImpls
 public abstract class com.mapconductor.core.map.MapViewHolderStoreBaseAsync<TMapView, TMap, TOptions> extends com.mapconductor.core.map.StaticHolder<com.mapconductor.core.map.MapViewHolderInterface<TMapView, TMap>> {
   public com.mapconductor.core.map.MapViewHolderStoreBaseAsync();
   public abstract java.lang.Object getOrCreate(android.content.Context, java.lang.String, TOptions, kotlin.coroutines.Continuation<? super com.mapconductor.core.map.MapViewHolderInterface<TMapView, TMap>>);
+}
+public class com.mapconductor.core.map.MapViewScope {
+  public com.mapconductor.core.map.MapViewScope();
+  public final com.mapconductor.core.OverlayCollector<com.mapconductor.core.marker.MarkerState> getMarkerCollector();
+  public final kotlinx.coroutines.flow.MutableStateFlow<java.util.Map<java.lang.String, com.mapconductor.core.info.InfoBubbleEntry>> getBubbleFlow();
+  public final kotlinx.coroutines.flow.MutableStateFlow<java.util.Map<java.lang.String, com.mapconductor.core.marker.MarkerAnimationOverlayEntry>> getMarkerAnimationFlow();
+  public final com.mapconductor.core.OverlayCollector<com.mapconductor.core.polyline.PolylineState> getPolylineCollector();
+  public final kotlinx.coroutines.flow.MutableStateFlow<com.mapconductor.core.polyline.PolylineTilingOptions> getPolylineTilingOptions();
+  public final com.mapconductor.core.OverlayCollector<com.mapconductor.core.circle.CircleState> getCircleCollector();
+  public final kotlinx.coroutines.flow.MutableStateFlow<com.mapconductor.core.circle.CircleTilingOptions> getCircleTilingOptions();
+  public final com.mapconductor.core.OverlayCollector<com.mapconductor.core.polygon.PolygonState> getPolygonCollector();
+  public final com.mapconductor.core.OverlayCollector<com.mapconductor.core.groundimage.GroundImageState> getGroundImageCollector();
+  public final com.mapconductor.core.OverlayCollector<com.mapconductor.core.raster.RasterLayerState> getRasterLayerCollector();
+  public final com.mapconductor.core.map.MapOverlayRegistry buildRegistry();
 }
 public abstract class com.mapconductor.core.map.MapViewState<ActualMapDesignType> implements com.mapconductor.core.map.MapViewStateInterface<ActualMapDesignType> {
   public com.mapconductor.core.map.MapViewState(com.mapconductor.core.map.MapCameraPosition, boolean, com.mapconductor.core.map.MapPaddings);
