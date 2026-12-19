@@ -1,5 +1,8 @@
 package com.mapconductor.core.parity
 
+import com.mapconductor.core.AddProgressTracker
+import com.mapconductor.core.ComponentState
+import com.mapconductor.core.StateMutationSignal
 import com.mapconductor.core.features.GeoPoint
 import com.mapconductor.core.features.GeoRectBounds
 import com.mapconductor.core.map.AttributionRule
@@ -14,6 +17,10 @@ import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 
 /**
  * Runs the shared behaviour vectors of MapConductor/parity against this SDK.
@@ -29,6 +36,7 @@ import java.io.File
  * is `pending` for android, or `"behaviour": "pending"`, is skipped and
  * reported; every other case must pass, and one without an adapter fails.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("UNCHECKED_CAST")
 class ParityVectorsTest {
     private val platform = "android"
@@ -39,6 +47,7 @@ class ParityVectorsTest {
             "resolveMapAttributions" to { i ->
                 resolveMapAttributions(rules(i["designRules"]), rasterLayers(i["rasterLayers"]), camera(i["camera"]))
             },
+            "AddProgressTracker" to ::addProgress,
         )
 
     @Test
@@ -142,4 +151,53 @@ class ParityVectorsTest {
                 }
             RasterLayerState(source = source, visible = layer["visible"] as Boolean)
         }
+
+    /** One object per vector ref: the same ref is the same object, a new ref with an old id is a new object. */
+    private class VectorState(
+        override val id: String,
+    ) : ComponentState {
+        override val mutations = StateMutationSignal()
+    }
+
+    /**
+     * The vector's steps against the tracker, as a collection drives it, on a
+     * clock that only moves when a step says so (from 10000 ms, as fill-expected).
+     */
+    private fun addProgress(input: Map<String, Any?>): List<String> {
+        val scheduler = TestCoroutineScheduler()
+        val calls = mutableListOf<String>()
+        val tracker =
+            AddProgressTracker(
+                CoroutineScope(StandardTestDispatcher(scheduler)),
+                now = { 10_000 + scheduler.currentTime },
+            ).apply {
+                onAddStart = { calls += "start $it" }
+                onAddProgress = { added, total -> calls += "progress $added/$total" }
+                onAddEnd = { calls += "end $it" }
+            }
+        val objects = mutableMapOf<String, VectorState>()
+        var lastIds = emptySet<String>()
+        for (step in input["steps"] as List<Map<String, Any?>>) {
+            when {
+                "set" in step -> {
+                    val list =
+                        (step["set"] as List<Map<String, Any?>>).map { s ->
+                            objects.getOrPut(s["ref"] as String) { VectorState(s["id"] as String) }
+                        }
+                    val ids = list.mapTo(HashSet()) { it.id }
+                    tracker.track(list, ids, tracker.newStates(list, lastIds, wanted = true))
+                    lastIds = ids
+                }
+                "arrived" in step -> tracker.arrived((step["arrived"] as List<String>).map { objects.getValue(it) })
+                "drawing" in step -> tracker.drawingChanged(step["drawing"] as Boolean)
+                "advance" in step -> {
+                    scheduler.advanceTimeBy((step["advance"] as Double).toLong())
+                    scheduler.runCurrent()
+                }
+                else -> error("unknown step $step")
+            }
+        }
+        tracker.dispose()
+        return calls
+    }
 }
