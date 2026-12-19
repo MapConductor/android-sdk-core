@@ -19,7 +19,9 @@ import kotlinx.coroutines.launch
  * marker animation host, one never let go of the services it registered.
  *
  * The UI layer still decides *when* (the map is loaded, the view leaves);
- * this decides *what*. ios-sdk-core / js-sdk-core / flatter-sdk-core have the
+ * this decides *what*. It holds no map state: what it needs from one is
+ * passed in, so a host without a `MapViewState` (React Native's view) uses
+ * it the same way. ios-sdk-core / js-sdk-core / flatter-sdk-core have the
  * same class (MapConductor/parity manifest, `MapViewBinder`).
  *
  * @param registry what the content's overlays render through: the one the
@@ -32,7 +34,6 @@ import kotlinx.coroutines.launch
  */
 @InternalMapConductorApi
 class MapViewBinder(
-    val state: MapViewStateInterface<*>,
     val scope: MapViewScope,
     val registry: MapOverlayRegistry,
     private val markers: Boolean = true,
@@ -103,9 +104,12 @@ class MapViewBinder(
         }
     }
 
-    /** The state's gesture flags, now. Call again whenever they change. */
-    fun applyUISettings(controller: BaseMapViewController) {
-        controller.applyUISettings(state.uiSettings)
+    /** The gesture flags, now. Call again whenever they change. */
+    fun applyUISettings(
+        controller: BaseMapViewController,
+        settings: MapUISettings,
+    ) {
+        controller.applyUISettings(settings)
     }
 
     /** null lifts it. Call again whenever it changes: applying it only once left it in force. */
@@ -129,7 +133,7 @@ class MapViewBinder(
     ) {
         unbindOverlays()
         controller.destroy()
-        (states.toSet() + state).forEach { (it as? MapViewState<*>)?.detachController(controller) }
+        states.toSet().forEach { (it as? MapViewState<*>)?.detachController(controller) }
     }
 
     /**
@@ -138,9 +142,9 @@ class MapViewBinder(
      * left there holds the dead controller (and, for vector styles, the whole
      * old map). `remove`, not `clear`, so others' capabilities stay.
      */
-    fun releaseServices() {
-        state.serviceRegistry.remove(MarkerRenderingSupportKey)
-        state.serviceRegistry.remove(VectorStyleSupportKey)
-        state.serviceRegistry.remove(VectorStyleMutationSupportKey)
+    fun releaseServices(registry: MutableMapServiceRegistry) {
+        registry.remove(MarkerRenderingSupportKey)
+        registry.remove(VectorStyleSupportKey)
+        registry.remove(VectorStyleMutationSupportKey)
     }
 }

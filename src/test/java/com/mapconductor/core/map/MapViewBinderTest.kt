@@ -48,7 +48,7 @@ class MapViewBinderTest {
     @Test
     fun `bound, what the collectors hold reaches the controller now and on every change`() {
         val controller = RecordingController()
-        val binder = MapViewBinder(state, scope, scope.buildRegistry())
+        val binder = MapViewBinder(scope, scope.buildRegistry())
         val c1 = CircleState(id = "c1", center = here, radiusMeters = 5.0)
         scope.circleCollector.flow.value = mutableMapOf("c1" to c1)
 
@@ -65,7 +65,7 @@ class MapViewBinderTest {
     @Test
     fun `unbound, changes no longer reach the controller`() {
         val controller = RecordingController()
-        val binder = MapViewBinder(state, scope, scope.buildRegistry())
+        val binder = MapViewBinder(scope, scope.buildRegistry())
         binder.bindOverlays(controller, main)
         scheduler.runCurrent()
         val before = controller.circles.size
@@ -81,7 +81,7 @@ class MapViewBinderTest {
     @Test
     fun `every view connects the marker animation host to the scope`() {
         val controller = RecordingController()
-        MapViewBinder(state, scope, scope.buildRegistry()).bindOverlays(controller, main)
+        MapViewBinder(scope, scope.buildRegistry()).bindOverlays(controller, main)
         assertTrue(controller.animationHost != null)
     }
 
@@ -96,7 +96,7 @@ class MapViewBinderTest {
             .forEach(registry::register)
         scope.markerCollector.flow.value = mutableMapOf("m" to MarkerState(position = here, id = "m"))
 
-        MapViewBinder(state, scope, registry, markers = false).bindOverlays(controller, main)
+        MapViewBinder(scope, registry, markers = false).bindOverlays(controller, main)
         scheduler.runCurrent()
         assertEquals(emptyList<List<String>>(), controller.markers)
         assertNull(controller.animationHost)
@@ -108,10 +108,10 @@ class MapViewBinderTest {
         val other = TestState()
         state.attach(controller)
         other.attach(controller)
-        val binder = MapViewBinder(state, scope, scope.buildRegistry())
+        val binder = MapViewBinder(scope, scope.buildRegistry())
         binder.bindOverlays(controller, main)
 
-        binder.destroy(controller, other, null)
+        binder.destroy(controller, state, other, null)
         assertTrue(controller.destroyed)
         assertNull(state.attached)
         assertNull(other.attached)
@@ -122,15 +122,15 @@ class MapViewBinderTest {
         val old = RecordingController()
         val current = RecordingController()
         state.attach(current)
-        MapViewBinder(state, scope, scope.buildRegistry()).destroy(old)
+        MapViewBinder(scope, scope.buildRegistry()).destroy(old, state)
         assertSame(current, state.attached)
     }
 
     @Test
     fun `ui settings and the camera restriction come from the state and the caller`() {
         val controller = RecordingController()
-        val binder = MapViewBinder(state, scope, scope.buildRegistry())
-        binder.applyUISettings(controller)
+        val binder = MapViewBinder(scope, scope.buildRegistry())
+        binder.applyUISettings(controller, state.uiSettings)
         binder.applyCameraRestriction(controller, null)
         assertSame(state.uiSettings, controller.uiSettings)
         assertEquals(1, controller.restrictions)
