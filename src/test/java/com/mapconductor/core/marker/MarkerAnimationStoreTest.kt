@@ -1,12 +1,12 @@
 package com.mapconductor.core.marker
 
-import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import com.mapconductor.core.features.GeoPoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import android.graphics.Bitmap
 
 /** The rules of ios-sdk-core's / flatter-sdk-core's MarkerAnimationStore (MapConductor/parity). */
 class MarkerAnimationStoreTest {
@@ -17,7 +17,10 @@ class MarkerAnimationStoreTest {
             .getDeclaredField("theUnsafe")
             .apply { isAccessible = true }
             .get(null)
-            .let { unsafe -> unsafe.javaClass.getMethod("allocateInstance", Class::class.java).invoke(unsafe, Bitmap::class.java) as Bitmap }
+            .let { unsafe ->
+                val allocate = unsafe.javaClass.getMethod("allocateInstance", Class::class.java)
+                allocate.invoke(unsafe, Bitmap::class.java) as Bitmap
+            }
 
     private fun entry(
         id: String,
@@ -36,7 +39,11 @@ class MarkerAnimationStoreTest {
         val store = MarkerAnimationStore()
         var finished = 0
         store.start(entry("a") { finished++ })
-        assertEquals(listOf("a"), store.entries.value.keys.toList())
+        assertEquals(
+            listOf("a"),
+            store.entries.value.keys
+                .toList(),
+        )
         val running = store.entries.value.getValue("a")
         running.onFinished()
         running.onFinished()

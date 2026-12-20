@@ -7,16 +7,16 @@ import com.mapconductor.core.features.GeoRectBounds
 import com.mapconductor.core.map.MapCameraPosition
 import com.mapconductor.core.map.MapViewHolderInterface
 import com.mapconductor.core.map.VisibleRegion
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Before
-import org.junit.Test
 
 /**
  * [StrategyMarkerController.add] reports the states the strategy has taken
@@ -47,7 +47,10 @@ class StrategyMarkerAddedTest {
         override val holder: MapViewHolderInterface<*, *>
             get() = throw UnsupportedOperationException("not used")
 
-        override suspend fun onAdd(data: List<MarkerOverlayRendererInterface.AddParamsInterface>) = data.map { it.state.id }
+        override suspend fun onAdd(data: List<MarkerOverlayRendererInterface.AddParamsInterface>) =
+            data.map {
+                it.state.id
+            }
 
         override suspend fun onChange(data: List<MarkerOverlayRendererInterface.ChangeParamsInterface<String>>) =
             data.map { it.current.state.id }
