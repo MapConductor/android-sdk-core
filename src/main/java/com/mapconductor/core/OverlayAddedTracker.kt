@@ -79,32 +79,12 @@ internal class OverlayAddedTracker<T : ComponentState>(
         // Recorded and called without suspending, so a cancellation cannot
         // leave some of them called and the rest forgotten.
         onMap = next ?: if (missing == null) sourceIds!! else sourceIds!!.filterTo(HashSet()) { it !in missing!! }
-        added?.let { notifyOverlaysAdded(it, onAddedOf) }
+        added?.let { OverlayAddedListeners.notifyAdded(it, onAddedOf) }
     }
 
     @InternalMapConductorApi
     private companion object {
         const val CHECKS_PER_YIELD = 4096
-    }
-}
-
-/**
- * Tells [OverlayAddedListeners] that [states] are on the map, then calls each
- * one's `onAdded` ([onAddedOf]). On the main thread.
- */
-internal fun <T : ComponentState> notifyOverlaysAdded(
-    states: List<T>,
-    onAddedOf: (T) -> ((T) -> Unit)?,
-) {
-    OverlayAddedListeners.notify(states)
-    for (state in states) {
-        val callback = onAddedOf(state) ?: continue
-        try {
-            callback(state)
-        } catch (e: Exception) {
-            // One app callback that throws must not keep the others from running.
-            runCatching { Log.e("MapConductor", "onAdded of ${state.id} threw", e) }
-        }
     }
 }
 
@@ -124,6 +104,26 @@ object OverlayAddedListeners {
     fun add(listener: (List<ComponentState>) -> Unit): () -> Unit {
         listeners.add(listener)
         return { listeners.remove(listener) }
+    }
+
+    /**
+     * Tells the listeners that [states] are on the map, then calls each one's
+     * `onAdded` ([onAddedOf]). On the main thread.
+     */
+    internal fun <T : ComponentState> notifyAdded(
+        states: List<T>,
+        onAddedOf: (T) -> ((T) -> Unit)?,
+    ) {
+        notify(states)
+        for (state in states) {
+            val callback = onAddedOf(state) ?: continue
+            try {
+                callback(state)
+            } catch (e: Exception) {
+                // One app callback that throws must not keep the others from running.
+                runCatching { Log.e("MapConductor", "onAdded of ${state.id} threw", e) }
+            }
+        }
     }
 
     internal fun notify(states: List<ComponentState>) {

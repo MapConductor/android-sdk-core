@@ -9,7 +9,6 @@ import com.mapconductor.core.controller.SlottedOverlayController
 import com.mapconductor.core.features.GeoPointInterface
 import com.mapconductor.core.features.GeoRectBounds
 import com.mapconductor.core.map.MapCameraPosition
-import com.mapconductor.core.notifyOverlaysAdded
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -122,7 +121,7 @@ class StrategyMarkerController<ActualMarker>(
         if (!OverlayAddedListeners.active && states.none { it.onAdded != null }) return
         // add() runs off the main thread (MarkerRenderingGroup); the callbacks run on it.
         withContext(Dispatchers.Main.immediate) {
-            notifyOverlaysAdded(states) { it.onAdded }
+            OverlayAddedListeners.notifyAdded(states) { it.onAdded }
         }
     }
 
