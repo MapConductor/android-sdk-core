@@ -6,7 +6,6 @@ import com.mapconductor.core.marker.MarkerRenderingSupportKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -45,7 +44,7 @@ class MapViewBinder(
      * The map is loaded and [controller] draws on it: render what the
      * collectors hold now and whenever it changes, send in-place state
      * changes to the controller, and show marker animations through
-     * [MapViewScope.markerAnimationFlow]. Rendering runs in [coroutineScope]
+     * [MapViewScope.markerAnimations]. Rendering runs in [coroutineScope]
      * (the UI layer's main-thread scope) until [unbindOverlays].
      */
     fun bindOverlays(
@@ -68,9 +67,7 @@ class MapViewBinder(
                 if (controller.hasRasterLayer(it)) controller.updateRasterLayer(it)
             }
             if (markers) {
-                controller.setMarkerAnimationOverlayHost { entry ->
-                    markerAnimationFlow.update { it + (entry.id to entry) }
-                }
+                controller.setMarkerAnimationOverlayHost(markerAnimations)
             }
         }
         rendering =
@@ -93,7 +90,7 @@ class MapViewBinder(
         with(scope) {
             if (markers) {
                 controller.setMarkerAnimationOverlayHost(null)
-                markerAnimationFlow.value = emptyMap()
+                markerAnimations.clear()
                 markerCollector.setUpdateHandler(null)
             }
             circleCollector.setUpdateHandler(null)
