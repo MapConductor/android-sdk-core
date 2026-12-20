@@ -8,6 +8,7 @@ import com.mapconductor.core.groundimage.GroundImageOverlay
 import com.mapconductor.core.groundimage.GroundImageState
 import com.mapconductor.core.info.InfoBubbleEntry
 import com.mapconductor.core.marker.MarkerAnimationOverlayEntry
+import com.mapconductor.core.marker.MarkerAnimationStore
 import com.mapconductor.core.marker.MarkerOverlay
 import com.mapconductor.core.marker.MarkerState
 import com.mapconductor.core.polygon.PolygonOverlay
@@ -36,8 +37,16 @@ open class MapViewScope {
         )
     val bubbleFlow = MutableStateFlow<MutableMap<String, InfoBubbleEntry>>(mutableMapOf())
 
+    /** The screen-space marker animations running on this map. */
+    val markerAnimations = MarkerAnimationStore()
+
     /** Active screen-space marker animations, keyed by marker id. */
-    val markerAnimationFlow = MutableStateFlow<Map<String, MarkerAnimationOverlayEntry>>(emptyMap())
+    @Deprecated(
+        "Read markerAnimations.entries; an animation leaves when its onFinished is called.",
+        ReplaceWith("markerAnimations.entries"),
+    )
+    val markerAnimationFlow: MutableStateFlow<Map<String, MarkerAnimationOverlayEntry>>
+        get() = markerAnimations.flow
     val polylineCollector =
         OverlayCollector<PolylineState>(
             updateDebounce = Settings.Default.composeEventDebounce,

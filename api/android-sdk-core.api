@@ -1271,6 +1271,7 @@ public class com.mapconductor.core.map.MapViewScope {
   public com.mapconductor.core.map.MapViewScope();
   public final com.mapconductor.core.OverlayCollector<com.mapconductor.core.marker.MarkerState> getMarkerCollector();
   public final kotlinx.coroutines.flow.MutableStateFlow<java.util.Map<java.lang.String, com.mapconductor.core.info.InfoBubbleEntry>> getBubbleFlow();
+  public final com.mapconductor.core.marker.MarkerAnimationStore getMarkerAnimations();
   public final kotlinx.coroutines.flow.MutableStateFlow<java.util.Map<java.lang.String, com.mapconductor.core.marker.MarkerAnimationOverlayEntry>> getMarkerAnimationFlow();
   public final com.mapconductor.core.OverlayCollector<com.mapconductor.core.polyline.PolylineState> getPolylineCollector();
   public final kotlinx.coroutines.flow.MutableStateFlow<com.mapconductor.core.polyline.PolylineTilingOptions> getPolylineTilingOptions();
@@ -1835,6 +1836,13 @@ public final class com.mapconductor.core.marker.MarkerAnimationOverlayEntry {
 }
 public interface com.mapconductor.core.marker.MarkerAnimationOverlayHost {
   public abstract void start(com.mapconductor.core.marker.MarkerAnimationOverlayEntry);
+}
+public final class com.mapconductor.core.marker.MarkerAnimationStore implements com.mapconductor.core.marker.MarkerAnimationOverlayHost {
+  public com.mapconductor.core.marker.MarkerAnimationStore();
+  public final kotlinx.coroutines.flow.StateFlow<java.util.Map<java.lang.String, com.mapconductor.core.marker.MarkerAnimationOverlayEntry>> getEntries();
+  public void start(com.mapconductor.core.marker.MarkerAnimationOverlayEntry);
+  public final void clear();
+  public final void finishAll();
 }
 public interface com.mapconductor.core.marker.MarkerCapableInterface {
   public abstract java.lang.Object compositionMarkers(java.util.List<com.mapconductor.core.marker.MarkerState>, kotlin.coroutines.Continuation<? super kotlin.Unit>);
