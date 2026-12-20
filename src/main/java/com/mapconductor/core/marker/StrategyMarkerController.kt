@@ -1,6 +1,7 @@
 package com.mapconductor.core.marker
 
 import com.mapconductor.core.InternalMapConductorApi
+import com.mapconductor.core.OverlayAddedListeners
 import com.mapconductor.core.controller.OnCameraChangeReceiverInterface
 import com.mapconductor.core.controller.OverlayHit
 import com.mapconductor.core.controller.OverlayKind
@@ -8,8 +9,10 @@ import com.mapconductor.core.controller.SlottedOverlayController
 import com.mapconductor.core.features.GeoPointInterface
 import com.mapconductor.core.features.GeoRectBounds
 import com.mapconductor.core.map.MapCameraPosition
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 
 class StrategyMarkerController<ActualMarker>(
     private val strategy: MarkerRenderingStrategyInterface<ActualMarker>,
@@ -27,6 +30,9 @@ class StrategyMarkerController<ActualMarker>(
     private var lastKnownBounds: GeoRectBounds? = null
     private val semaphore = Semaphore(1)
     private var pendingStates: List<MarkerState>? = null
+
+    /** The ids of the last [add], all of which the strategy has (see [add]). */
+    private var handed: Set<String> = emptySet()
 
     override var dragStartListener: OnMarkerEventHandler? = null
     override var dragListener: OnMarkerEventHandler? = null
@@ -86,12 +92,36 @@ class StrategyMarkerController<ActualMarker>(
             pendingStates = data
             return
         }
+        var added: List<MarkerState> = emptyList()
         semaphore.withPermit {
             strategy.onAdd(
                 data = data,
                 viewport = bounds,
                 renderer = renderer,
             )
+            val previous = handed
+            added = data.filter { it.id !in previous }
+            handed = data.mapTo(HashSet(data.size * 2)) { it.id }
+        }
+        notifyAdded(added)
+    }
+
+    /**
+     * A state is on the map once the strategy has it: a clustering strategy
+     * draws it as itself or inside a cluster, and the members of a cluster
+     * have no entity of their own, so the entities cannot tell. The states new
+     * since the last [add] get `onAdded`, and the Compose collections hear of
+     * them (their onAddEnd); js-sdk-core / flatter-sdk-core do the same. An
+     * id that leaves the list is forgotten, so adding it again calls again;
+     * [clear] calls nothing.
+     */
+    @OptIn(InternalMapConductorApi::class)
+    private suspend fun notifyAdded(states: List<MarkerState>) {
+        if (states.isEmpty()) return
+        if (!OverlayAddedListeners.active && states.none { it.onAdded != null }) return
+        // add() runs off the main thread (MarkerRenderingGroup); the callbacks run on it.
+        withContext(Dispatchers.Main.immediate) {
+            OverlayAddedListeners.notifyAdded(states) { it.onAdded }
         }
     }
 
@@ -122,6 +152,7 @@ class StrategyMarkerController<ActualMarker>(
             val entities = markerManager.allEntities()
             if (entities.isNotEmpty()) renderer.onRemove(entities)
             strategy.clear()
+            handed = emptySet()
             // 最初のカメラ待ちで保留していたものも消す。残すと次のカメラで描かれてしまう。
             pendingStates = null
             renderer.onPostProcess()
