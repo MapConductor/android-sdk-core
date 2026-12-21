@@ -44,6 +44,8 @@ class StrategyMarkerController<ActualMarker>(
     init {
         renderer.animateStartListener = { state -> dispatchAnimateStart(state) }
         renderer.animateEndListener = { state -> dispatchAnimateEnd(state) }
+        (renderer as? AbstractMarkerOverlayRenderer<*, ActualMarker>)?.currentEntity =
+            { id -> markerManager.getEntity(id) }
     }
 
     /**

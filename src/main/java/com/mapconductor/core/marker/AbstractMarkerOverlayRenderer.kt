@@ -45,6 +45,18 @@ abstract class AbstractMarkerOverlayRenderer<
      */
     open val supportsAnimationOverlay: Boolean = false
 
+    /**
+     * The entity the controller holds for a marker id now, or null once the
+     * marker is gone. Set by the controller that owns the [MarkerManager]: the
+     * entity an overlay animation started with may have been replaced by the
+     * time it ends. Without it, that entity is used.
+     */
+    internal var currentEntity: ((String) -> MarkerEntityInterface<ActualMarker>?)? = null
+
+    /** The latest overlay run of each marker (see [animateOnOverlay]). */
+    private val overlayRuns = HashMap<String, Long>()
+    private var lastOverlayRun = 0L
+
     /** 同じ zIndex のマーカーを並べる向き（[onDrawOrderFrameChanged] で変わる）。 */
     var drawOrderFrame: MarkerDrawOrder.Frame = MarkerDrawOrder.Frame.NorthUp
         private set
@@ -114,19 +126,30 @@ abstract class AbstractMarkerOverlayRenderer<
                 MarkerAnimation.Bounce -> bounceAnimateDuration
             }
         val icon = entity.state.icon?.toBitmapIcon() ?: DefaultMarkerIcon().toBitmapIcon()
+        val id = entity.state.id
+        val run = synchronized(overlayRuns) { (++lastOverlayRun).also { overlayRuns[id] = it } }
         setMarkerVisible(entity, false)
         animateStartListener?.invoke(entity.state)
         host.start(
             MarkerAnimationOverlayEntry(
-                id = entity.state.id,
+                id = id,
                 state = entity.state,
                 icon = icon,
                 animation = animation,
                 durationMillis = duration,
                 onFinished = {
                     coroutine.launch {
-                        setMarkerVisible(entity, true)
-                        entity.state.animate(null)
+                        // A newer run of this marker owns its visibility and its
+                        // animation value; this one only reports its end.
+                        val latest =
+                            synchronized(overlayRuns) {
+                                (overlayRuns[id] == run).also { if (it) overlayRuns.remove(id) }
+                            }
+                        if (latest) {
+                            val shown = currentEntity.let { current -> if (current == null) entity else current(id) }
+                            shown?.let { setMarkerVisible(it, true) }
+                            entity.state.animate(null)
+                        }
                         animateEndListener?.invoke(entity.state)
                     }
                 },
