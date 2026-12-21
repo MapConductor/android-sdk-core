@@ -68,6 +68,8 @@ abstract class AbstractMarkerController<ActualMarker>(
     init {
         renderer.animateStartListener = { state -> dispatchAnimateStart(state) }
         renderer.animateEndListener = { state -> dispatchAnimateEnd(state) }
+        (renderer as? AbstractMarkerOverlayRenderer<*, ActualMarker>)?.currentEntity =
+            { id -> markerManager.getEntity(id) }
     }
 
     /**
@@ -162,6 +164,7 @@ abstract class AbstractMarkerController<ActualMarker>(
                                 MarkerEntity(
                                     state = state,
                                     marker = prevEntity.marker,
+                                    visible = prevEntity.visible,
                                     isRendered = true,
                                 )
                             override val bitmapIcon: BitmapIcon = markerIcon
@@ -230,6 +233,7 @@ abstract class AbstractMarkerController<ActualMarker>(
                                 MarkerEntity<ActualMarker>(
                                     state = params.current.state,
                                     marker = actualMarker,
+                                    visible = params.prev.visible,
                                     isRendered = true,
                                 )
                             markerManager.registerEntity(entity)
@@ -265,6 +269,7 @@ abstract class AbstractMarkerController<ActualMarker>(
             MarkerEntity(
                 marker = prevEntity.marker,
                 state = state,
+                visible = prevEntity.visible,
                 isRendered = prevEntity.isRendered,
             )
 
@@ -279,6 +284,7 @@ abstract class AbstractMarkerController<ActualMarker>(
                 MarkerEntity(
                     marker = marker,
                     state = state,
+                    visible = prevEntity.visible,
                     isRendered = true,
                 )
             val markerParams =
@@ -295,6 +301,7 @@ abstract class AbstractMarkerController<ActualMarker>(
                         MarkerEntity<ActualMarker>(
                             marker = it,
                             state = state,
+                            visible = prevEntity.visible,
                             isRendered = true,
                         )
                     markerManager.updateEntity(finalEntity)
