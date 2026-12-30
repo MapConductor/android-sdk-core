@@ -383,6 +383,7 @@ public abstract class com.mapconductor.core.controller.BaseMapViewController imp
   public final boolean dispatchOverlayTap(com.mapconductor.core.features.GeoPointInterface);
   public final boolean dispatchTap(com.mapconductor.core.features.GeoPointInterface);
   public final void emitMapClick(com.mapconductor.core.features.GeoPoint);
+  public kotlin.jvm.functions.Function0<kotlin.Unit> addMapClickObserver(kotlin.jvm.functions.Function1<? super com.mapconductor.core.features.GeoPoint, kotlin.Unit>);
   public final void emitMapLongClick(com.mapconductor.core.features.GeoPoint);
   protected final <StateType> com.mapconductor.core.controller.OverlayControllerInterface<StateType, ?> primaryOverlayController(com.mapconductor.core.controller.OverlayKind);
   protected final java.util.List<com.mapconductor.core.controller.OverlayControllerInterface<?, ?>> overlayControllersOf(com.mapconductor.core.controller.OverlayKind);
@@ -437,11 +438,13 @@ public interface com.mapconductor.core.controller.MapViewControllerInterface {
   public abstract void animateCamera(com.mapconductor.core.map.MapCameraPosition, long);
   public abstract void fitBounds(com.mapconductor.core.features.GeoRectBounds, int);
   public abstract void registerOverlayController(com.mapconductor.core.controller.OverlayControllerInterface<?, ?>);
+  public default kotlin.jvm.functions.Function0<kotlin.Unit> addMapClickObserver(kotlin.jvm.functions.Function1<? super com.mapconductor.core.features.GeoPoint, kotlin.Unit>);
   public abstract void destroy();
 }
 public final class com.mapconductor.core.controller.MapViewControllerInterface$DefaultImpls {
   public static void setCameraRestriction(com.mapconductor.core.controller.MapViewControllerInterface, com.mapconductor.core.map.CameraRestriction);
   public static void applyUISettings(com.mapconductor.core.controller.MapViewControllerInterface, com.mapconductor.core.map.MapUISettings);
+  public static kotlin.jvm.functions.Function0<kotlin.Unit> addMapClickObserver(com.mapconductor.core.controller.MapViewControllerInterface, kotlin.jvm.functions.Function1<? super com.mapconductor.core.features.GeoPoint, kotlin.Unit>);
 }
 public interface com.mapconductor.core.controller.OnCameraChangeReceiverInterface {
   public abstract java.lang.Object onCameraChanged(com.mapconductor.core.map.MapCameraPosition, kotlin.coroutines.Continuation<? super kotlin.Unit>);

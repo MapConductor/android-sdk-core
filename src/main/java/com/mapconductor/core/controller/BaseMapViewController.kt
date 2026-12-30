@@ -39,6 +39,7 @@ import com.mapconductor.core.raster.RasterLayerCapableInterface
 import com.mapconductor.core.raster.RasterLayerController
 import com.mapconductor.core.raster.RasterLayerState
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CopyOnWriteArraySet
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
@@ -267,6 +268,24 @@ abstract class BaseMapViewController :
     /** 地図クリックをアプリへ通知する。 */
     fun emitMapClick(point: GeoPoint) {
         mapClickCallback?.invoke(point)
+        for (observer in mapClickObservers) observer(point)
+    }
+
+    private val mapClickObservers = CopyOnWriteArraySet<OnMapEventHandler>()
+
+    /**
+     * 地図のクリック（どのオーバーレイも取らなかったもの）を、アプリのリスナーの後に
+     * [observer] にも知らせる。アプリの `onMapClick` は 1 本しか持てないので、地図の
+     * クリックを読む拡張（VectorTileLayer の onClick など）はこちらを使う。
+     * クリックを横取りはしない。
+     *
+     * js-sdk-core / ios-sdk の `BaseMapViewController.addMapClickObserver` と同じ。
+     *
+     * @return 聞くのをやめる関数。
+     */
+    override fun addMapClickObserver(observer: OnMapEventHandler): () -> Unit {
+        mapClickObservers.add(observer)
+        return { mapClickObservers.remove(observer) }
     }
 
     /** 地図の長押しをアプリへ通知する。 */
