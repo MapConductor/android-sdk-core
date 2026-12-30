@@ -1,5 +1,6 @@
 package com.mapconductor.core.controller
 
+import com.mapconductor.core.OnMapEventHandler
 import com.mapconductor.core.features.GeoRectBounds
 import com.mapconductor.core.map.CameraRestriction
 import com.mapconductor.core.map.MapCameraPosition
@@ -73,6 +74,15 @@ interface MapViewControllerInterface {
     )
 
     fun registerOverlayController(controller: OverlayControllerInterface<*, *>)
+
+    /**
+     * 地図のクリック（どのオーバーレイも取らなかったもの）を、アプリのリスナーの後に
+     * 知らせる。拡張が地図のクリックを読むためのもので、横取りはしない。
+     * [BaseMapViewController] が実装を提供する。既定は何も知らせない。
+     *
+     * @return 聞くのをやめる関数。
+     */
+    fun addMapClickObserver(observer: OnMapEventHandler): () -> Unit = {}
 
     fun destroy()
 }
