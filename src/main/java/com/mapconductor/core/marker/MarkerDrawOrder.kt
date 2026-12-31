@@ -159,3 +159,31 @@ object MarkerDrawOrder {
         return if (d > 180.0) 360.0 - d else d
     }
 }
+
+/**
+ * [items] を奥から手前の順に並べる。重ね方はマーカーと同じ（[MarkerDrawOrder.of]）で、
+ * `zIndex` が大きいほど手前、同じなら画面で下ほど、高さも同じなら左ほど手前。
+ * 描く順が同じものは [items] の順を保つ（安定ソート）。
+ *
+ * InfoBubble はこれで重ねる。各吹き出しは付いているマーカーとして（座標に出す
+ * 吹き出しはその地点の `zIndex` 未指定のマーカーとして）並べるので、手前のマーカーの
+ * 吹き出しが手前に来る。吹き出しはすべてマーカーより上に出る。
+ *
+ * @param headingDegrees カメラの heading（[MarkerDrawOrder.Frame.headingDegrees] と同じ規約）。
+ *   MapConductor の `bearing` からは [com.mapconductor.core.map.CameraBearing.toNativeHeading] で得る。
+ * @param originLongitude 経度の折り返しの基準。カメラの中心の経度を渡す。
+ *
+ * js-sdk-core の `sortByMarkerDrawOrder` と同じもの。
+ */
+fun <T> sortByMarkerDrawOrder(
+    items: Iterable<T>,
+    zIndexOf: (T) -> Int?,
+    positionOf: (T) -> GeoPointInterface,
+    headingDegrees: Double = 0.0,
+    originLongitude: Double = 0.0,
+): List<T> =
+    items
+        .map { item -> item to MarkerDrawOrder.of(zIndexOf(item), positionOf(item), headingDegrees, originLongitude) }
+        // sortedBy は安定なので、同じ値のものは元の順のまま残る。
+        .sortedBy { it.second }
+        .map { it.first }

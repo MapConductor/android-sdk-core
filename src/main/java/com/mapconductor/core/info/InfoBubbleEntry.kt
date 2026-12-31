@@ -18,4 +18,9 @@ class InfoBubbleEntry(
     val icon: MarkerIconInterface? = null,
     val tailOffset: Offset = Offset(0.5f, 1.0f),
     val content: Any,
+    /**
+     * 吹き出しが付いているマーカーの `zIndex`。重ねるとき（[sortInfoBubblesForStacking]）に
+     * 読むので、後から変わっても追う。座標に出す吹き出しでは null。
+     */
+    val zIndexProvider: (() -> Int?)? = null,
 )
